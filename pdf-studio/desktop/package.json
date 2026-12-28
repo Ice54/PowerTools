@@ -3,8 +3,10 @@
   "productName": "PDF Studio",
   "version": "1.0.0",
   "description": "Free, private, offline PDF suite with 33 tools — zero login, zero daily limits.",
-  "author": "Ice54 (PowerTools)",
+  "homepage": "https://ice54.github.io/PowerTools/pdf-studio/",
+  "author": "Ice54 <ice54@users.noreply.github.com>",
   "license": "MIT",
+  "desktopName": "pdf-studio",
   "main": "main.js",
   "scripts": {
     "prepare:web": "npm --prefix ../web run build && node scripts/copy-web.js",
@@ -48,7 +50,10 @@
     },
     "linux": {
       "category": "Office",
+      "maintainer": "Ice54 <ice54@users.noreply.github.com>",
+      "syncDesktopName": true,
       "target": ["AppImage", "deb"]
     }
   }
 }
+
