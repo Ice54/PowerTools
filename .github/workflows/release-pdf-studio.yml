@@ -1,0 +1,85 @@
+name: Build & Release PDF Studio Desktop
+
+on:
+  push:
+    tags:
+      - "pdf-studio-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to upload binaries to (optional)"
+        required: false
+        default: "pdf-studio-v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install & build web app
+        working-directory: pdf-studio/web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install desktop dependencies & copy web bundle
+        working-directory: pdf-studio/desktop
+        run: |
+          npm install
+          node scripts/copy-web.js
+
+      - name: Package desktop app (Windows)
+        if: matrix.os == 'windows-latest'
+        working-directory: pdf-studio/desktop
+        run: npx electron-builder --win --publish never
+
+      - name: Package desktop app (macOS)
+        if: matrix.os == 'macos-latest'
+        working-directory: pdf-studio/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npx electron-builder --mac --publish never
+
+      - name: Package desktop app (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: pdf-studio/desktop
+        run: npx electron-builder --linux --publish never
+
+      - name: Upload built artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf-studio-${{ matrix.os }}
+          path: |
+            pdf-studio/desktop/release/*.exe
+            pdf-studio/desktop/release/*.dmg
+            pdf-studio/desktop/release/*.zip
+            pdf-studio/desktop/release/*.AppImage
+            pdf-studio/desktop/release/*.deb
+          if-no-files-found: warn
+
+      - name: Attach binaries to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
+        shell: bash
+        run: |
+          cd pdf-studio/desktop/release
+          shopt -s nullglob
+          FILES=(*.exe *.dmg *.zip *.AppImage *.deb)
+          if [ ${#FILES[@]} -gt 0 ] && gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "${FILES[@]}" --clobber
+          else
+            echo "Skipping release upload (release '$TAG_NAME' not found or no files)."
+          fi

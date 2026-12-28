@@ -1,0 +1,54 @@
+{
+  "name": "powertools-pdf-studio",
+  "productName": "PDF Studio",
+  "version": "1.0.0",
+  "description": "Free, private, offline PDF suite with 33 tools — zero login, zero daily limits.",
+  "author": "Ice54 (PowerTools)",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "prepare:web": "npm --prefix ../web run build && node scripts/copy-web.js",
+    "start": "electron .",
+    "build": "npm run prepare:web && electron-builder",
+    "build:win": "npm run prepare:web && electron-builder --win",
+    "build:mac": "npm run prepare:web && electron-builder --mac",
+    "build:linux": "npm run prepare:web && electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.powertools.pdfstudio",
+    "productName": "PDF Studio",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "web-dist/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": ["dmg", "zip"]
+    },
+    "linux": {
+      "category": "Office",
+      "target": ["AppImage", "deb"]
+    }
+  }
+}
