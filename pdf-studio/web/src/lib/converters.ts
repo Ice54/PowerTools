@@ -1,3 +1,4 @@
+import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb } from '@cantoo/pdf-lib';
 import { Document, Packer, Paragraph, HeadingLevel, TextRun, PageBreak } from 'docx';
 import * as XLSX from 'xlsx';
@@ -590,11 +591,240 @@ export async function pdfToPptx(
   return blob;
 }
 
+export async function pptxToPdf(
+  file: File,
+  onProgress?: (pct: number, status: string) => void
+): Promise<{ bytes: Uint8Array; slideCount: number }> {
+  onProgress?.(5, 'Opening PowerPoint archive...');
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const parser = new DOMParser();
+
+  // Read slide size (EMU -> PDF points: 1 pt = 12700 EMU)
+  const EMU_PER_PT = 12700;
+  let slideW = 720; // default 10in (4:3 or 16:9 overridden below)
+  let slideH = 405; // default 5.625in (16:9)
+  const presXml = await zip.file('ppt/presentation.xml')?.async('string');
+  if (presXml) {
+    const presDoc = parser.parseFromString(presXml, 'application/xml');
+    const sldSz = presDoc.getElementsByTagName('p:sldSz')[0];
+    if (sldSz) {
+      const cx = Number(sldSz.getAttribute('cx'));
+      const cy = Number(sldSz.getAttribute('cy'));
+      if (cx > 0 && cy > 0) {
+        slideW = cx / EMU_PER_PT;
+        slideH = cy / EMU_PER_PT;
+      }
+    }
+  }
+
+  // Find slides ordered numerically
+  const slidePaths = Object.keys(zip.files)
+    .filter((p) => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
+    .sort((a, b) => {
+      const na = Number(a.match(/slide(\d+)\.xml/i)?.[1] || 0);
+      const nb = Number(b.match(/slide(\d+)\.xml/i)?.[1] || 0);
+      return na - nb;
+    });
+
+  if (!slidePaths.length) {
+    throw new Error('No slides found inside this .pptx file.');
+  }
+
+  const doc = await PDFDocument.create();
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  const hexToRgbTuple = (hex: string): [number, number, number] => {
+    const c = hex.replace('#', '');
+    if (c.length !== 6) return [0.1, 0.12, 0.16];
+    return [
+      parseInt(c.slice(0, 2), 16) / 255,
+      parseInt(c.slice(2, 4), 16) / 255,
+      parseInt(c.slice(4, 6), 16) / 255,
+    ];
+  };
+
+  for (let i = 0; i < slidePaths.length; i++) {
+    onProgress?.(
+      10 + Math.round((i / slidePaths.length) * 85),
+      `Rendering slide ${i + 1} of ${slidePaths.length}...`
+    );
+    const spath = slidePaths[i];
+    const xmlStr = await zip.file(spath)!.async('string');
+    const xml = parser.parseFromString(xmlStr, 'application/xml');
+    const page = doc.addPage([slideW, slideH]);
+
+    // Slide background solid fill (if present)
+    const bgFill = xml.getElementsByTagName('p:bgPr')[0]?.getElementsByTagName('a:srgbClr')[0];
+    if (bgFill) {
+      const hex = bgFill.getAttribute('val') || 'FFFFFF';
+      const [r, g, b] = hexToRgbTuple(hex);
+      page.drawRectangle({ x: 0, y: 0, width: slideW, height: slideH, color: rgb(r, g, b) });
+    } else {
+      page.drawRectangle({ x: 0, y: 0, width: slideW, height: slideH, color: rgb(1, 1, 1) });
+    }
+
+    // Read slide relationships for embedded images
+    const relMap: Record<string, string> = {};
+    const slideName = spath.split('/').pop()!;
+    const relsStr = await zip.file(`ppt/slides/_rels/${slideName}.rels`)?.async('string');
+    if (relsStr) {
+      const relsDoc = parser.parseFromString(relsStr, 'application/xml');
+      const rels = Array.from(relsDoc.getElementsByTagName('Relationship'));
+      for (const rel of rels) {
+        const id = rel.getAttribute('Id') || '';
+        const target = rel.getAttribute('Target') || '';
+        if (id && target) {
+          relMap[id] = target.replace(/^\.\.\//, 'ppt/').replace(/^\//, '');
+        }
+      }
+    }
+
+    // Render images (p:pic)
+    const pics = Array.from(xml.getElementsByTagName('p:pic'));
+    for (const pic of pics) {
+      const blip = pic.getElementsByTagName('a:blip')[0];
+      const rid = blip?.getAttribute('r:embed') || '';
+      const mediaPath = relMap[rid];
+      const mediaFile = mediaPath ? zip.file(mediaPath) : null;
+      if (!mediaFile) continue;
+
+      const xfrm = pic.getElementsByTagName('a:xfrm')[0];
+      const off = xfrm?.getElementsByTagName('a:off')[0];
+      const ext = xfrm?.getElementsByTagName('a:ext')[0];
+      const x = Number(off?.getAttribute('x') || 0) / EMU_PER_PT;
+      const yTop = Number(off?.getAttribute('y') || 0) / EMU_PER_PT;
+      const w = Number(ext?.getAttribute('cx') || EMU_PER_PT * 100) / EMU_PER_PT;
+      const h = Number(ext?.getAttribute('cy') || EMU_PER_PT * 100) / EMU_PER_PT;
+
+      try {
+        const imgBytes = await mediaFile.async('uint8array');
+        const lower = mediaPath.toLowerCase();
+        let embedded;
+        if (lower.endsWith('.png')) embedded = await doc.embedPng(imgBytes);
+        else if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) embedded = await doc.embedJpg(imgBytes);
+        else continue;
+        page.drawImage(embedded, {
+          x,
+          y: slideH - yTop - h,
+          width: w,
+          height: h,
+        });
+      } catch {
+        // skip unsupported image codecs
+      }
+    }
+
+    // Render shapes and text boxes (p:sp)
+    const shapes = Array.from(xml.getElementsByTagName('p:sp'));
+    for (const sp of shapes) {
+      const spPr = sp.getElementsByTagName('p:spPr')[0];
+      const xfrm = spPr?.getElementsByTagName('a:xfrm')[0];
+      const off = xfrm?.getElementsByTagName('a:off')[0];
+      const ext = xfrm?.getElementsByTagName('a:ext')[0];
+      const x = off ? Number(off.getAttribute('x')) / EMU_PER_PT : 36;
+      const yTop = off ? Number(off.getAttribute('y')) / EMU_PER_PT : 36;
+      const w = ext ? Number(ext.getAttribute('cx')) / EMU_PER_PT : slideW - 72;
+      const h = ext ? Number(ext.getAttribute('cy')) / EMU_PER_PT : 60;
+
+      // Optional shape fill color
+      const solidFill = spPr?.getElementsByTagName('a:solidFill')[0]?.getElementsByTagName('a:srgbClr')[0];
+      if (solidFill && w > 2 && h > 2) {
+        const [r, g, b] = hexToRgbTuple(solidFill.getAttribute('val') || 'EEEEEE');
+        page.drawRectangle({ x, y: slideH - yTop - h, width: w, height: h, color: rgb(r, g, b) });
+      }
+
+      const txBody = sp.getElementsByTagName('p:txBody')[0];
+      if (!txBody) continue;
+      const paragraphs = Array.from(txBody.getElementsByTagName('a:p'));
+      let cursorY = slideH - yTop - 6;
+
+      for (const pEl of paragraphs) {
+        const runs = Array.from(pEl.getElementsByTagName('a:r'));
+        const text = runs
+          .map((r) => r.getElementsByTagName('a:t')[0]?.textContent || '')
+          .join('')
+          .trim();
+        if (!text) {
+          cursorY -= 8;
+          continue;
+        }
+        const firstRPr = runs[0]?.getElementsByTagName('a:rPr')[0];
+        const szAttr = Number(firstRPr?.getAttribute('sz') || 0);
+        const fontSize = szAttr > 0 ? Math.max(7, Math.min(48, szAttr / 100)) : 16;
+        const isBold = firstRPr?.getAttribute('b') === '1';
+        const clrEl = firstRPr?.getElementsByTagName('a:solidFill')[0]?.getElementsByTagName('a:srgbClr')[0];
+        const [r, g, b] = clrEl ? hexToRgbTuple(clrEl.getAttribute('val') || '1E293B') : [0.1, 0.12, 0.16];
+        const useFont = isBold ? bold : regular;
+        const lines = wrapTextLines(text, useFont, fontSize, Math.max(40, w - 8));
+
+        for (const line of lines) {
+          if (cursorY - fontSize < 6) break;
+          page.drawText(line, {
+            x: x + 4,
+            y: cursorY - fontSize,
+            size: fontSize,
+            font: useFont,
+            color: rgb(r, g, b),
+          });
+          cursorY -= fontSize * 1.28;
+        }
+        cursorY -= fontSize * 0.2;
+      }
+    }
+  }
+
+  onProgress?.(100, 'Done');
+  return { bytes: await doc.save({ useObjectStreams: true }), slideCount: slidePaths.length };
+}
+
+export async function textPagesToPdf(
+  pageTexts: string[],
+  pageSize: 'a4' | 'letter' = 'a4'
+): Promise<Uint8Array> {
+  const [pw, ph] = PAGE_SIZES[pageSize];
+  const margin = 48;
+  const maxW = pw - margin * 2;
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const size = 10.5;
+  const lh = size * 1.45;
+
+  for (const raw of pageTexts) {
+    let page = doc.addPage([pw, ph]);
+    let y = ph - margin;
+    const paragraphs = raw.split(/\n+/);
+    for (const para of paragraphs) {
+      if (!para.trim()) {
+        y -= lh * 0.6;
+        continue;
+      }
+      const lines = wrapTextLines(para, font, size, maxW);
+      for (const line of lines) {
+        if (y - lh < margin) {
+          page = doc.addPage([pw, ph]);
+          y = ph - margin;
+        }
+        page.drawText(line, {
+          x: margin,
+          y: y - size,
+          size,
+          font,
+          color: rgb(0.1, 0.12, 0.16),
+        });
+        y -= lh;
+      }
+      y -= lh * 0.3;
+    }
+  }
+  return doc.save({ useObjectStreams: true });
+}
+
 export async function runOcrOnPdf(
   data: Uint8Array,
   lang: string,
   onProgress?: (pct: number, status: string) => void
-): Promise<{ text: string; searchablePdf: Uint8Array }> {
+): Promise<{ text: string; searchablePdf: Uint8Array; wordCount: number }> {
   onProgress?.(5, `Initializing OCR engine (${lang})...`);
   const worker = await createWorker(lang, 1, {
     logger: (m) => {
@@ -611,6 +841,7 @@ export async function runOcrOnPdf(
   const out = await PDFDocument.create();
   const font = await out.embedFont(StandardFonts.Helvetica);
   const textParts: string[] = [];
+  let totalWords = 0;
 
   for (let p = 1; p <= pdfJsDoc.numPages; p++) {
     onProgress?.(
@@ -620,28 +851,68 @@ export async function runOcrOnPdf(
     const origPage = await pdfJsDoc.getPage(p);
     const vp1 = origPage.getViewport({ scale: 1 });
     const canvas = await renderPageToCanvas(pdfJsDoc, p, 2.0);
-    const result = await worker.recognize(canvas);
+    // Request blocks output so Tesseract.js v6 returns per-word bounding boxes
+    const result = await worker.recognize(canvas, {}, { blocks: true });
     const pageText = result.data.text || '';
     textParts.push(`--- Page ${p} ---\n${pageText.trim()}`);
 
-    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.85);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.86);
     const img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
     const page = out.addPage([vp1.width, vp1.height]);
     page.drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
 
-    const lines = result.data.text.split('\n').filter((l) => l.trim());
-    const step = vp1.height / Math.max(1, lines.length);
-    lines.forEach((line, idx) => {
-      const safe = sanitizeWinAnsi(line.trim());
-      if (!safe) return;
-      page.drawText(safe, {
-        x: 12,
-        y: Math.max(6, vp1.height - (idx + 1) * step),
-        size: Math.max(6, Math.min(12, step * 0.7)),
-        font,
-        opacity: 0.001,
+    const scaleX = vp1.width / canvas.width;
+    const scaleY = vp1.height / canvas.height;
+    let placedWords = 0;
+
+    // Place each recognized word at its exact OCR bounding box!
+    const blocks = result.data.blocks || [];
+    for (const block of blocks) {
+      for (const para of block.paragraphs || []) {
+        for (const line of para.lines || []) {
+          for (const word of line.words || []) {
+            const safe = sanitizeWinAnsi((word.text || '').trim());
+            if (!safe || !word.bbox) continue;
+            const { x0, y0, x1, y1 } = word.bbox;
+            const boxW = Math.max(1, (x1 - x0) * scaleX);
+            const boxH = Math.max(4, (y1 - y0) * scaleY);
+            const fontSize = Math.max(4, Math.min(48, boxH * 0.92));
+            const pdfX = x0 * scaleX;
+            const pdfY = Math.max(1, vp1.height - y1 * scaleY);
+            // Adjust font size horizontally if standard Helvetica width overshoots the word box
+            const naturalW = Math.max(0.1, font.widthOfTextAtSize(safe, fontSize));
+            const fittedSize = naturalW > boxW * 1.15 ? Math.max(3.5, fontSize * (boxW / naturalW)) : fontSize;
+            page.drawText(safe, {
+              x: pdfX,
+              y: pdfY,
+              size: fittedSize,
+              font,
+              opacity: 0.001,
+            });
+            placedWords++;
+          }
+        }
+      }
+    }
+
+    totalWords += placedWords;
+
+    // Fallback if blocks were unavailable in a particular language pack
+    if (placedWords === 0) {
+      const lines = pageText.split('\n').filter((l) => l.trim());
+      const step = vp1.height / Math.max(1, lines.length);
+      lines.forEach((line, idx) => {
+        const safe = sanitizeWinAnsi(line.trim());
+        if (!safe) return;
+        page.drawText(safe, {
+          x: 12,
+          y: Math.max(6, vp1.height - (idx + 1) * step),
+          size: Math.max(6, Math.min(12, step * 0.7)),
+          font,
+          opacity: 0.001,
+        });
       });
-    });
+    }
   }
 
   await worker.terminate();
@@ -650,5 +921,6 @@ export async function runOcrOnPdf(
   return {
     text: textParts.join('\n\n'),
     searchablePdf: await out.save({ useObjectStreams: true }),
+    wordCount: totalWords,
   };
 }

@@ -66,7 +66,182 @@ export async function buildOrganizedPdf(
   return out.save({ useObjectStreams: true });
 }
 
-export type SplitMode = 'ranges' | 'fixed' | 'all';
+export type SplitMode = 'ranges' | 'fixed' | 'all' | 'size';
+
+export async function splitPdfByMaxSize(
+  data: Uint8Array,
+  maxBytes: number,
+  baseName: string,
+  onProgress?: (pct: number, status: string) => void
+): Promise<{ parts: { name: string; data: Uint8Array }[]; oversizedPages: number[] }> {
+  const src = await PDFDocument.load(data, { ignoreEncryption: true });
+  const total = src.getPageCount();
+  const parts: { name: string; data: Uint8Array }[] = [];
+  const oversizedPages: number[] = [];
+
+  let currentIndices: number[] = [];
+  let lastValidBytes: Uint8Array | null = null;
+
+  const flushChunk = async (indices: number[], cachedBytes?: Uint8Array | null) => {
+    let bytes = cachedBytes;
+    if (!bytes) {
+      const doc = await PDFDocument.create();
+      const copied = await doc.copyPages(src, indices);
+      copied.forEach((p) => doc.addPage(p));
+      bytes = await doc.save({ useObjectStreams: true });
+    }
+    const first = indices[0] + 1;
+    const last = indices[indices.length - 1] + 1;
+    const label = first === last ? `page-${first}` : `pages-${first}-${last}`;
+    parts.push({ name: `${baseName}_${label}.pdf`, data: bytes });
+  };
+
+  for (let i = 0; i < total; i++) {
+    onProgress?.(Math.round((i / total) * 95), `Packing page ${i + 1} of ${total}...`);
+    const candidate = [...currentIndices, i];
+    const testDoc = await PDFDocument.create();
+    const copied = await testDoc.copyPages(src, candidate);
+    copied.forEach((p) => testDoc.addPage(p));
+    const testBytes = await testDoc.save({ useObjectStreams: true });
+
+    if (testBytes.byteLength <= maxBytes) {
+      currentIndices = candidate;
+      lastValidBytes = testBytes;
+    } else if (currentIndices.length > 0) {
+      await flushChunk(currentIndices, lastValidBytes);
+      // Test page i alone
+      const singleDoc = await PDFDocument.create();
+      const [singlePage] = await singleDoc.copyPages(src, [i]);
+      singleDoc.addPage(singlePage);
+      const singleBytes = await singleDoc.save({ useObjectStreams: true });
+      if (singleBytes.byteLength > maxBytes) {
+        oversizedPages.push(i + 1);
+        await flushChunk([i], singleBytes);
+        currentIndices = [];
+        lastValidBytes = null;
+      } else {
+        currentIndices = [i];
+        lastValidBytes = singleBytes;
+      }
+    } else {
+      oversizedPages.push(i + 1);
+      await flushChunk([i], testBytes);
+      currentIndices = [];
+      lastValidBytes = null;
+    }
+  }
+
+  if (currentIndices.length > 0) {
+    await flushChunk(currentIndices, lastValidBytes);
+  }
+
+  onProgress?.(100, 'Done');
+  return { parts, oversizedPages };
+}
+
+export async function createNUpPdf(
+  data: Uint8Array,
+  options: {
+    pagesPerSheet: 2 | 4 | 6;
+    orientation: 'portrait' | 'landscape';
+    marginPt?: number;
+    drawBorders?: boolean;
+  },
+  onProgress?: (pct: number, status: string) => void
+): Promise<Uint8Array> {
+  const pdfJsDoc = await loadPdfJsDoc(data);
+  const total = pdfJsDoc.numPages;
+  const out = await PDFDocument.create();
+
+  const isLand = options.orientation === 'landscape';
+  const pw = isLand ? 841.89 : 595.28;
+  const ph = isLand ? 595.28 : 841.89;
+  const margin = options.marginPt ?? 22;
+  const gap = 14;
+
+  const cols =
+    options.pagesPerSheet === 2
+      ? isLand
+        ? 2
+        : 1
+      : options.pagesPerSheet === 4
+      ? 2
+      : isLand
+      ? 3
+      : 2;
+  const rows = Math.ceil(options.pagesPerSheet / cols);
+  const cellW = (pw - margin * 2 - gap * (cols - 1)) / cols;
+  const cellH = (ph - margin * 2 - gap * (rows - 1)) / rows;
+
+  let sheet = out.addPage([pw, ph]);
+  for (let p = 1; p <= total; p++) {
+    onProgress?.(Math.round(((p - 1) / total) * 95), `Placing page ${p} of ${total}...`);
+    const slot = (p - 1) % options.pagesPerSheet;
+    if (p > 1 && slot === 0) sheet = out.addPage([pw, ph]);
+
+    const col = slot % cols;
+    const row = Math.floor(slot / cols);
+    const x0 = margin + col * (cellW + gap);
+    const y0 = ph - margin - (row + 1) * cellH - row * gap;
+
+    const canvas = await renderPageToCanvas(pdfJsDoc, p, 1.5);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.88);
+    const img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+    const scale = Math.min(cellW / canvas.width, cellH / canvas.height);
+    const dw = canvas.width * scale;
+    const dh = canvas.height * scale;
+    const dx = x0 + (cellW - dw) / 2;
+    const dy = y0 + (cellH - dh) / 2;
+
+    sheet.drawImage(img, { x: dx, y: dy, width: dw, height: dh });
+    if (options.drawBorders) {
+      sheet.drawRectangle({
+        x: dx,
+        y: dy,
+        width: dw,
+        height: dh,
+        borderWidth: 0.75,
+        borderColor: rgb(0.65, 0.7, 0.78),
+      });
+    }
+  }
+  await pdfJsDoc.destroy();
+  onProgress?.(100, 'Done');
+  return out.save({ useObjectStreams: true });
+}
+
+export async function convertPdfToGrayscale(
+  data: Uint8Array,
+  onProgress?: (pct: number, status: string) => void
+): Promise<Uint8Array> {
+  const pdfJsDoc = await loadPdfJsDoc(data);
+  const total = pdfJsDoc.numPages;
+  const out = await PDFDocument.create();
+
+  for (let p = 1; p <= total; p++) {
+    onProgress?.(Math.round(((p - 1) / total) * 95), `Converting page ${p} of ${total} to grayscale...`);
+    const origPage = await pdfJsDoc.getPage(p);
+    const vp1 = origPage.getViewport({ scale: 1 });
+    const canvas = await renderPageToCanvas(pdfJsDoc, p, 1.8);
+    const ctx = canvas.getContext('2d')!;
+    const im = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+      d[i] = g;
+      d[i + 1] = g;
+      d[i + 2] = g;
+    }
+    ctx.putImageData(im, 0, 0);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.85);
+    const img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+    const page = out.addPage([vp1.width, vp1.height]);
+    page.drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+  }
+  await pdfJsDoc.destroy();
+  onProgress?.(100, 'Done');
+  return out.save({ useObjectStreams: true });
+}
 
 export async function splitPdf(
   data: Uint8Array,
@@ -431,9 +606,12 @@ export interface PageNumberOptions {
   skipCover: boolean;
   startNumber: number;
   margin: 'small' | 'recommended' | 'big';
-  format: 'number' | 'page-n' | 'n-of-total' | 'page-n-of-total';
+  format: 'number' | 'page-n' | 'n-of-total' | 'page-n-of-total' | 'bates';
   fontSize: number;
   color: string;
+  batesPrefix?: string;
+  batesSuffix?: string;
+  batesDigits?: number;
 }
 
 export async function addPageNumbers(
@@ -455,6 +633,10 @@ export async function addPageNumbers(
     if (opts.format === 'page-n') label = `Page ${displayNum}`;
     if (opts.format === 'n-of-total') label = `${displayNum} / ${displayTotal}`;
     if (opts.format === 'page-n-of-total') label = `Page ${displayNum} of ${displayTotal}`;
+    if (opts.format === 'bates') {
+      const padded = String(displayNum).padStart(Math.max(1, opts.batesDigits ?? 6), '0');
+      label = sanitizeWinAnsi(`${opts.batesPrefix || ''}${padded}${opts.batesSuffix || ''}`);
+    }
 
     const page = pages[i];
     const { width, height } = page.getSize();

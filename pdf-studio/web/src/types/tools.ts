@@ -18,7 +18,9 @@ export type ToolId =
   | 'images-to-pdf'
   | 'word-to-pdf'
   | 'excel-to-pdf'
+  | 'pptx-to-pdf'
   | 'html-to-pdf'
+  | 'url-to-pdf'
   | 'pdf-to-jpg'
   | 'pdf-to-word'
   | 'pdf-to-excel'
@@ -38,7 +40,10 @@ export type ToolId =
   | 'redact'
   | 'compare'
   | 'ocr'
+  | 'translate'
   | 'summary'
+  | 'n-up'
+  | 'grayscale'
   | 'reader';
 
 export interface ToolDefinition {
@@ -89,3 +94,4 @@ export interface SavedWorkflow {
   steps: WorkflowStep[];
   createdAt: number;
 }
+

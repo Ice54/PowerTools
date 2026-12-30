@@ -25,6 +25,7 @@ export const OcrTool: React.FC<{ onDone: (fileName: string, summary: string) => 
   const [status, setStatus] = useState('');
   const [text, setText] = useState('');
   const [pdfOut, setPdfOut] = useState<Uint8Array | null>(null);
+  const [wordCount, setWordCount] = useState(0);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
@@ -42,7 +43,8 @@ export const OcrTool: React.FC<{ onDone: (fileName: string, summary: string) => 
       });
       setText(res.text);
       setPdfOut(res.searchablePdf);
-      onDone(file.name, `OCR complete (${lang}, ${res.text.length.toLocaleString()} chars)`);
+      setWordCount(res.wordCount);
+      onDone(file.name, `OCR complete (${lang}, ${res.wordCount.toLocaleString()} indexed word boxes)`);
     } catch (e) {
       setError((e as Error).message || 'OCR failed. First-time language download requires internet access.');
     } finally {
@@ -90,7 +92,7 @@ export const OcrTool: React.FC<{ onDone: (fileName: string, summary: string) => 
         <div className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm dark:border-emerald-900 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" /> OCR Complete
+              <CheckCircle2 className="h-4 w-4" /> OCR Complete ({wordCount.toLocaleString()} per-word bounding boxes embedded)
             </span>
             <div className="flex flex-wrap gap-2">
               <button
@@ -125,3 +127,4 @@ export const OcrTool: React.FC<{ onDone: (fileName: string, summary: string) => 
     </div>
   );
 };
+

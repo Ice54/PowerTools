@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Scissors, Loader2, CheckCircle2 } from 'lucide-react';
 import { FileDropzone } from '../components/FileDropzone';
-import { splitPdf, SplitMode } from '../lib/pdfEngine';
+import { splitPdf, splitPdfByMaxSize, SplitMode } from '../lib/pdfEngine';
 import {
   downloadAsZip,
   downloadBytes,
@@ -19,6 +19,8 @@ export const SplitTool: React.FC<{ onDone: (fileName: string, summary: string) =
   const [rangesText, setRangesText] = useState('1-2, 3');
   const [mergeRanges, setMergeRanges] = useState(false);
   const [fixedSize, setFixedSize] = useState(2);
+  const [maxSizeValue, setMaxSizeValue] = useState(2);
+  const [maxSizeUnit, setMaxSizeUnit] = useState<'MB' | 'KB'>('MB');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
@@ -46,13 +48,25 @@ export const SplitTool: React.FC<{ onDone: (fileName: string, summary: string) =
     setMsg('');
     try {
       const baseName = stripExtension(file.name);
-      const parts = await splitPdf(bytes, { mode, rangesText, mergeRanges, fixedSize, baseName });
+      let parts: { name: string; data: Uint8Array }[];
+      let extraNote = '';
+      if (mode === 'size') {
+        const limitBytes =
+          maxSizeUnit === 'MB' ? maxSizeValue * 1024 * 1024 : maxSizeValue * 1024;
+        const res = await splitPdfByMaxSize(bytes, Math.max(16 * 1024, limitBytes), baseName);
+        parts = res.parts;
+        if (res.oversizedPages.length) {
+          extraNote = ` (page(s) ${res.oversizedPages.join(', ')} individually exceed ${maxSizeValue} ${maxSizeUnit})`;
+        }
+      } else {
+        parts = await splitPdf(bytes, { mode, rangesText, mergeRanges, fixedSize, baseName });
+      }
       if (parts.length === 1) {
         downloadBytes(parts[0].data, parts[0].name);
       } else {
         await downloadAsZip(parts, `${baseName}_split.zip`);
       }
-      const summary = `Created ${parts.length} PDF file(s) from ${pageCount} pages`;
+      const summary = `Created ${parts.length} PDF file(s) from ${pageCount} pages${extraNote}`;
       setMsg(summary);
       onDone(file.name, summary);
     } catch (e) {
@@ -73,10 +87,11 @@ export const SplitTool: React.FC<{ onDone: (fileName: string, summary: string) =
 
       {file && (
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { id: 'ranges', title: 'Custom Ranges', desc: 'e.g. 1-3, 5, 8-10' },
               { id: 'fixed', title: 'Fixed Interval', desc: 'Split every N pages' },
+              { id: 'size', title: 'Max File Size', desc: 'Keep chunks under MB/KB' },
               { id: 'all', title: 'Extract All Pages', desc: '1 PDF per page (ZIP)' },
             ].map((opt) => (
               <button
@@ -135,6 +150,32 @@ export const SplitTool: React.FC<{ onDone: (fileName: string, summary: string) =
             </label>
           )}
 
+          {mode === 'size' && (
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="text-xs">
+                <span className="mb-1.5 block font-semibold text-slate-600 dark:text-slate-300">
+                  Max size per split PDF
+                </span>
+                <input
+                  type="number"
+                  min={0.1}
+                  step={0.5}
+                  value={maxSizeValue}
+                  onChange={(e) => setMaxSizeValue(Math.max(0.1, Number(e.target.value)))}
+                  className="w-36 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800"
+                />
+              </label>
+              <select
+                value={maxSizeUnit}
+                onChange={(e) => setMaxSizeUnit(e.target.value as 'MB' | 'KB')}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value="MB">MB</option>
+                <option value="KB">KB</option>
+              </select>
+            </div>
+          )}
+
           <button
             disabled={busy}
             onClick={handleSplit}
@@ -155,3 +196,4 @@ export const SplitTool: React.FC<{ onDone: (fileName: string, summary: string) =
     </div>
   );
 };
+

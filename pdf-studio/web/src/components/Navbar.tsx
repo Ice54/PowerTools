@@ -10,6 +10,7 @@ import {
   Home,
 } from 'lucide-react';
 import { isElectronApp } from '../lib/pdfUtils';
+import { TOOLS } from '../data/toolCatalog';
 
 interface NavbarProps {
   dark: boolean;
@@ -66,7 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onSearchChange(e.target.value);
               if (activeView !== 'home') onGoHome();
             }}
-            placeholder="Search 33 tools... (e.g. merge, compress, OCR)"
+            placeholder={`Search ${TOOLS.length} tools... (e.g. merge, OCR, translate)`}
             className="w-full rounded-xl border border-slate-200 bg-slate-100/80 py-2 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-rose-400 focus:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-rose-500 dark:focus:bg-slate-950"
           />
         </div>
@@ -132,3 +133,4 @@ export const Navbar: React.FC<NavbarProps> = ({
     </header>
   );
 };
+

@@ -11,7 +11,7 @@ Free, open-source, privacy-first alternatives to popular online tools that lock 
 
 | Tool | Folder | Web App | Desktop App | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **PDF Studio** | [`pdf-studio/`](./pdf-studio/) | [Launch →](https://ice54.github.io/PowerTools/pdf-studio/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | Full iLovePDF alternative with **33 real PDF tools** — 100% local, zero login, zero daily limits. |
+| **PDF Studio** | [`pdf-studio/`](./pdf-studio/) | [Launch →](https://ice54.github.io/PowerTools/pdf-studio/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | Full iLovePDF alternative with **38 real PDF tools** — PowerPoint/Word/Excel/URL/PDF-A, max-size split, per-word OCR, optional BYOK AI (or local Ollama), Windows right-click menu, zero login, zero daily limits. |
 
 ---
 
@@ -40,3 +40,4 @@ All tools in PowerTools run **100% locally** inside your browser or desktop app.
 ## License
 
 MIT
+
