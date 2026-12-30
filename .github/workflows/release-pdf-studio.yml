@@ -246,9 +246,21 @@ jobs:
 
           if [ "$IS_PRERELEASE" = "false" ]; then
             gh release delete "pdf-studio-nightly" --repo "$REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
+            gh api "repos/${REPO}/git/refs/tags/pdf-studio-nightly" -X DELETE >/dev/null 2>&1 || true
+          fi
+
+          if [ "$REF_TYPE" != "tag" ]; then
+            gh api "repos/${REPO}/git/refs/tags/${TAG_NAME}" -X PATCH -f sha="${GITHUB_SHA}" -F force=true >/dev/null 2>&1 || true
           fi
 
           if gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
+            EXISTING_ASSETS="$(gh release view "$TAG_NAME" --repo "$REPO" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+            if [ -n "$EXISTING_ASSETS" ]; then
+              while IFS= read -r ASSET_NAME; do
+                [ -z "$ASSET_NAME" ] && continue
+                gh release delete-asset "$TAG_NAME" "$ASSET_NAME" --repo "$REPO" --yes || true
+              done <<< "$EXISTING_ASSETS"
+            fi
             if [ "$IS_PRERELEASE" = "true" ]; then
               gh release edit "$TAG_NAME" --repo "$REPO" --title "$TITLE" --notes-file release-notes.md --prerelease=true --latest=false
             else
