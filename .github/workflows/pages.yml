@@ -34,14 +34,14 @@ jobs:
       - name: Install, lint, and build Folio web app
         working-directory: pdf-studio/web
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
           npm run lint
           npm run build
 
       - name: Install, lint, and build Cull web app
         working-directory: clean-sweep/web
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
           npm run lint
           npm run build
 

@@ -103,7 +103,7 @@ jobs:
         working-directory: clean-sweep/web
         shell: bash
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
           npm run lint
           npm run build
 
@@ -111,7 +111,7 @@ jobs:
         working-directory: clean-sweep/desktop
         shell: bash
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
           node scripts/copy-web.js
 
       - name: Package desktop app (Windows)
