@@ -12,6 +12,7 @@ Free, open-source, privacy-first alternatives to popular online tools that lock 
 | Tool | Folder | Web App | Desktop App | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | **PDF Studio** | [`pdf-studio/`](./pdf-studio/) | [Launch →](https://ice54.github.io/PowerTools/pdf-studio/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | Full iLovePDF alternative with **33 real PDF tools** — 100% local, zero login, zero daily limits. |
+| **CleanSweep** | [`clean-sweep/`](./clean-sweep/) | [Launch →](https://ice54.github.io/PowerTools/clean-sweep/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | Modern Revo Uninstaller alternative with **batch delete**, deep leftover scanning, startup manager, junk cleaner &amp; Hunter Mode. |
 
 ---
 

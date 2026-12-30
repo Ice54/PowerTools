@@ -1,0 +1,18 @@
+{
+  "name": "powertools-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "pdf-studio/web",
+    "clean-sweep/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=clean-sweep/web",
+    "dev:pdf-studio": "npm run dev --workspace=pdf-studio/web",
+    "build": "npm run build --workspace=clean-sweep/web",
+    "build:all": "npm run build --workspace=pdf-studio/web && npm run build --workspace=clean-sweep/web",
+    "preview": "npm run preview --workspace=clean-sweep/web",
+    "lint": "npm run lint --workspace=clean-sweep/web",
+    "lint:all": "npm run lint --workspace=pdf-studio/web && npm run lint --workspace=clean-sweep/web"
+  }
+}

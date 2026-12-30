@@ -6,6 +6,7 @@ on:
     paths:
       - "portal/**"
       - "pdf-studio/web/**"
+      - "clean-sweep/web/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -27,23 +28,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
-          cache-dependency-path: pdf-studio/web/package-lock.json
 
-      - name: Install PDF Studio web dependencies
+      - name: Install & build PDF Studio web app
         working-directory: pdf-studio/web
-        run: npm ci
+        run: |
+          npm install
+          npm run build
 
-      - name: Build PDF Studio web app
-        working-directory: pdf-studio/web
-        run: npm run build
+      - name: Install & build CleanSweep web app
+        working-directory: clean-sweep/web
+        run: |
+          npm install
+          npm run build
 
       - name: Assemble Pages site
         run: |
           rm -rf _site
-          mkdir -p _site/pdf-studio
+          mkdir -p _site/pdf-studio _site/clean-sweep
           cp -r portal/* _site/
           cp -r pdf-studio/web/dist/* _site/pdf-studio/
+          cp -r clean-sweep/web/dist/* _site/clean-sweep/
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
