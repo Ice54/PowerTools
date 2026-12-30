@@ -6,7 +6,7 @@ import { ToolIcon } from './components/ToolIcon';
 import { WorkflowBuilder } from './components/WorkflowBuilder';
 import { TOOL_BY_ID } from './data/toolCatalog';
 import { HistoryEntry, ToolCategory, ToolId } from './types/tools';
-import { addHistory, clearHistory, loadHistory } from './lib/pdfUtils';
+import { addHistory, clearHistory, getElectronAPI, loadHistory } from './lib/pdfUtils';
 
 import { MergeTool } from './tools/MergeTool';
 import { SplitTool } from './tools/SplitTool';
@@ -16,6 +16,8 @@ import { CompressTool } from './tools/CompressTool';
 import { RepairTool } from './tools/RepairTool';
 import { ImagesToPdfTool } from './tools/ImagesToPdfTool';
 import { OfficeToPdfTool } from './tools/OfficeToPdfTool';
+import { PptxToPdfTool } from './tools/PptxToPdfTool';
+import { UrlToPdfTool } from './tools/UrlToPdfTool';
 import { PdfFromTool } from './tools/PdfFromTool';
 import { EditAnnotateTool } from './tools/EditAnnotateTool';
 import { SignTool } from './tools/SignTool';
@@ -28,7 +30,9 @@ import { SecurityTool } from './tools/SecurityTool';
 import { RedactTool } from './tools/RedactTool';
 import { CompareTool } from './tools/CompareTool';
 import { OcrTool } from './tools/OcrTool';
+import { TranslateTool } from './tools/TranslateTool';
 import { SummaryTool } from './tools/SummaryTool';
+import { NUpTool, GrayscaleTool } from './tools/PrintTools';
 import { ReaderTool } from './tools/ReaderTool';
 
 const THEME_KEY = 'powertools_pdf_studio_theme';
@@ -45,6 +49,31 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [pendingFile, setPendingFile] = useState<{ name: string; data: Uint8Array } | null>(null);
+
+  useEffect(() => {
+    const api = getElectronAPI();
+    if (!api) return;
+    api.getPendingFile?.().then((f) => {
+      if (f?.data) {
+        setPendingFile({ name: f.name, data: new Uint8Array(f.data) });
+        setActiveTool('reader');
+        setActiveView('tool');
+        window.location.hash = '#/tool/reader';
+      }
+    });
+    const unsub = api.onOpenFile?.((f) => {
+      if (f?.data) {
+        setPendingFile({ name: f.name, data: new Uint8Array(f.data) });
+        setActiveTool('reader');
+        setActiveView('tool');
+        window.location.hash = '#/tool/reader';
+      }
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -121,7 +150,9 @@ export default function App() {
       case 'images-to-pdf': return <ImagesToPdfTool onDone={onDone} />;
       case 'word-to-pdf': return <OfficeToPdfTool mode="word" onDone={onDone} />;
       case 'excel-to-pdf': return <OfficeToPdfTool mode="excel" onDone={onDone} />;
+      case 'pptx-to-pdf': return <PptxToPdfTool onDone={onDone} />;
       case 'html-to-pdf': return <OfficeToPdfTool mode="html" onDone={onDone} />;
+      case 'url-to-pdf': return <UrlToPdfTool onDone={onDone} />;
       case 'pdf-to-jpg': return <PdfFromTool mode="jpg" onDone={onDone} />;
       case 'pdf-to-word': return <PdfFromTool mode="word" onDone={onDone} />;
       case 'pdf-to-excel': return <PdfFromTool mode="excel" onDone={onDone} />;
@@ -140,8 +171,11 @@ export default function App() {
       case 'redact': return <RedactTool onDone={onDone} />;
       case 'compare': return <CompareTool onDone={onDone} />;
       case 'ocr': return <OcrTool onDone={onDone} />;
+      case 'translate': return <TranslateTool onDone={onDone} />;
       case 'summary': return <SummaryTool onDone={onDone} />;
-      case 'reader': return <ReaderTool />;
+      case 'n-up': return <NUpTool onDone={onDone} />;
+      case 'grayscale': return <GrayscaleTool onDone={onDone} />;
+      case 'reader': return <ReaderTool initialFile={pendingFile} />;
     }
   };
 
@@ -281,3 +315,4 @@ export default function App() {
     </div>
   );
 }
+

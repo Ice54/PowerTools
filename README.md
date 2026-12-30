@@ -11,7 +11,7 @@ Free, open-source, privacy-first alternatives to popular online tools that lock 
 
 | Tool | Folder | Web App | Desktop App | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **PDF Studio** | [`pdf-studio/`](./pdf-studio/) | [Launch →](https://ice54.github.io/PowerTools/pdf-studio/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | Full iLovePDF alternative with **33 real PDF tools** — 100% local, zero login, zero daily limits. |
+| **PDF Studio** | [`pdf-studio/`](./pdf-studio/) | [Launch →](https://ice54.github.io/PowerTools/pdf-studio/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | Full iLovePDF alternative with **38 real PDF tools** — PowerPoint/Word/Excel/URL/PDF-A, max-size split, per-word OCR, optional BYOK AI (or local Ollama), Windows right-click menu, zero login, zero daily limits. |
 | **CleanSweep** | [`clean-sweep/`](./clean-sweep/) | [Launch →](https://ice54.github.io/PowerTools/clean-sweep/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | Modern Revo Uninstaller alternative with **batch delete**, deep leftover scanning, startup manager, junk cleaner &amp; Hunter Mode. |
 
 ---
@@ -24,13 +24,18 @@ This repo is organized as a modular multi-tool monorepo so each tool lives clean
 PowerTools/
 ├── .github/workflows/
 │   ├── pages.yml                    # Builds portal + tools and deploys GitHub Pages
-│   └── release-pdf-studio.yml       # Builds Win/macOS/Linux Electron installers
+│   ├── release-pdf-studio.yml       # Builds PDF Studio Win/macOS/Linux installers
+│   └── release-clean-sweep.yml      # Builds CleanSweep Win/macOS/Linux installers
 ├── portal/
 │   └── index.html                   # PowerTools landing page (ice54.github.io/PowerTools/)
 ├── pdf-studio/
-│   ├── web/                         # React + TypeScript + Vite + Tailwind web app
-│   ├── desktop/                     # Electron offline desktop app wrapper
+│   ├── web/                         # React + TypeScript + Vite + Tailwind web app (38 tools)
+│   ├── desktop/                     # Electron offline desktop app + right-click menu + URL->PDF
 │   └── README.md                    # Complete PDF Studio documentation
+├── clean-sweep/
+│   ├── web/                         # CleanSweep web UI
+│   ├── desktop/                     # CleanSweep Electron desktop app
+│   └── README.md
 └── README.md
 ```
 

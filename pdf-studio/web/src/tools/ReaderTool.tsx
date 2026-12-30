@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Search, Printer } from 'lucide-react';
 import { FileDropzone } from '../components/FileDropzone';
 import { extractStructuredLines } from '../lib/converters';
 import { loadPdfJsDoc, readFileAsUint8Array, renderPageToCanvas } from '../lib/pdfUtils';
 
-export const ReaderTool: React.FC = () => {
+export const ReaderTool: React.FC<{ initialFile?: { name: string; data: Uint8Array } | null }> = ({ initialFile }) => {
   const [file, setFile] = useState<File | null>(null);
+  const [fileName, setFileName] = useState('');
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [pageNum, setPageNum] = useState(1);
@@ -24,12 +25,10 @@ export const ReaderTool: React.FC = () => {
     await doc.destroy();
   };
 
-  const handleFile = async (list: File[]) => {
-    const f = list[0];
+  const loadRawBytes = async (name: string, data: Uint8Array) => {
     setError('');
     try {
-      const data = await readFileAsUint8Array(f);
-      setFile(f);
+      setFileName(name);
       setBytes(data);
       setPageNum(1);
       await renderPage(data, 1, scale);
@@ -38,6 +37,19 @@ export const ReaderTool: React.FC = () => {
     } catch {
       setError('Could not open this PDF.');
     }
+  };
+
+  useEffect(() => {
+    if (initialFile?.data) {
+      void loadRawBytes(initialFile.name, initialFile.data);
+    }
+  }, [initialFile]);
+
+  const handleFile = async (list: File[]) => {
+    const f = list[0];
+    setFile(f);
+    const data = await readFileAsUint8Array(f);
+    await loadRawBytes(f.name, data);
   };
 
   const handleSearch = (q: string) => {
@@ -66,9 +78,9 @@ export const ReaderTool: React.FC = () => {
   return (
     <div className="space-y-4">
       <FileDropzone
-        compact={Boolean(file)}
+        compact={Boolean(file || fileName)}
         onFiles={handleFile}
-        title={file ? `${file.name} (${pageCount} pages)` : 'Open any PDF to read offline'}
+        title={fileName || file ? `${fileName || file?.name} (${pageCount} pages)` : 'Open any PDF to read offline'}
         buttonLabel="Open PDF"
       />
 
@@ -164,3 +176,4 @@ export const ReaderTool: React.FC = () => {
     </div>
   );
 };
+

@@ -48,7 +48,7 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
           <div className="max-w-3xl">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">
               <Zap className="h-3.5 w-3.5" />
-              33 PDF Tools • Zero Login • Zero Daily Limit
+              {TOOLS.length} PDF Tools • Zero Login • Zero Daily Limit
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
               Every PDF tool you need,{' '}
@@ -97,7 +97,7 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search 33 tools..."
+          placeholder={`Search ${TOOLS.length} tools...`}
           className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-900"
         />
       </div>
@@ -224,3 +224,4 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
     </div>
   );
 };
+

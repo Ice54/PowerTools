@@ -20,6 +20,9 @@ export const PageNumbersTool: React.FC<{ onDone: (fileName: string, summary: str
     format: 'n-of-total',
     fontSize: 10,
     color: '#334155',
+    batesPrefix: 'DOC-',
+    batesSuffix: '',
+    batesDigits: 6,
   });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -88,6 +91,7 @@ export const PageNumbersTool: React.FC<{ onDone: (fileName: string, summary: str
                 <option value="page-n">Page 1</option>
                 <option value="n-of-total">1 / N</option>
                 <option value="page-n-of-total">Page 1 of N</option>
+                <option value="bates">Bates (e.g. DOC-000001)</option>
               </select>
             </label>
             <label className="text-xs">
@@ -107,6 +111,40 @@ export const PageNumbersTool: React.FC<{ onDone: (fileName: string, summary: str
               <input type="number" min={6} max={32} value={opts.fontSize} onChange={(e) => setOpts({ ...opts, fontSize: Number(e.target.value) })} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
             </label>
           </div>
+
+          {opts.format === 'bates' && (
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-purple-200 bg-purple-50/50 p-4 sm:grid-cols-3 dark:border-purple-900 dark:bg-purple-950/30">
+              <label className="text-xs">
+                <span className="mb-1 block font-semibold text-slate-500">Bates Prefix</span>
+                <input
+                  value={opts.batesPrefix || ''}
+                  onChange={(e) => setOpts({ ...opts, batesPrefix: e.target.value })}
+                  placeholder="DOC-"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="mb-1 block font-semibold text-slate-500">Zero-Pad Digits</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={opts.batesDigits ?? 6}
+                  onChange={(e) => setOpts({ ...opts, batesDigits: Math.max(1, Number(e.target.value)) })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="mb-1 block font-semibold text-slate-500">Bates Suffix</span>
+                <input
+                  value={opts.batesSuffix || ''}
+                  onChange={(e) => setOpts({ ...opts, batesSuffix: e.target.value })}
+                  placeholder="-EX"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                />
+              </label>
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-6 text-xs font-medium">
             <label className="inline-flex cursor-pointer items-center gap-2">
@@ -142,3 +180,4 @@ export const PageNumbersTool: React.FC<{ onDone: (fileName: string, summary: str
     </div>
   );
 };
+

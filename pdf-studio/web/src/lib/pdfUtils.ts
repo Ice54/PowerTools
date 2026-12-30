@@ -230,6 +230,23 @@ export function clearHistory(): void {
   }
 }
 
+export interface ElectronAPI {
+  isDesktop: boolean;
+  platform: string;
+  version: string;
+  urlToPdf?: (
+    url: string,
+    options?: { landscape?: boolean; pageSize?: 'A4' | 'Letter' | 'Legal'; printBackground?: boolean }
+  ) => Promise<{ ok: boolean; data?: Uint8Array; error?: string }>;
+  getPendingFile?: () => Promise<{ name: string; data: Uint8Array } | null>;
+  onOpenFile?: (cb: (file: { name: string; data: Uint8Array }) => void) => () => void;
+}
+
+export function getElectronAPI(): ElectronAPI | null {
+  if (typeof window === 'undefined') return null;
+  return (window as unknown as { electronAPI?: ElectronAPI }).electronAPI || null;
+}
+
 export function isElectronApp(): boolean {
-  return typeof window !== 'undefined' && Boolean((window as unknown as { electronAPI?: unknown }).electronAPI);
+  return Boolean(getElectronAPI());
 }
