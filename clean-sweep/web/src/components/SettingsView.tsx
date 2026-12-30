@@ -120,7 +120,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleExport = async () => {
     const content = JSON.stringify(settings, null, 2);
-    const filename = 'cleansweep-settings.json';
+    const filename = 'cull-settings.json';
     if (window.cleanSweepAPI) {
       await window.cleanSweepAPI.exportReport({ defaultName: filename, content });
     } else {
@@ -169,11 +169,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   ];
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden bg-canvas">
-      {/* Sub-navigation column */}
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-canvas md:flex-row">
+      {/* Sub-navigation column (horizontal bar on narrow screens, left sidebar on md+) */}
       <nav
         aria-label="Settings categories"
-        className="w-56 shrink-0 space-y-0.5 overflow-auto border-r border-line bg-panel p-3"
+        className="flex w-full shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-panel p-2 md:w-52 md:flex-col md:items-stretch md:space-y-0.5 md:border-b-0 md:border-r md:p-3"
       >
         {nav.map((item) => {
           const active = category === item.id;
@@ -183,7 +183,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="button"
               onClick={() => setCategory(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-xs font-medium transition-colors ${
+              className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-left text-xs font-medium transition-colors md:w-full md:gap-2.5 ${
                 active
                   ? 'nav-active-rail bg-accent-soft text-ink'
                   : 'text-ink-secondary hover:bg-hover hover:text-ink'
@@ -195,20 +195,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           );
         })}
 
-        <div className="pt-4">
+        <div className="ml-auto shrink-0 md:ml-0 md:pt-4">
           <button
             type="button"
             onClick={onResetAll}
-            className="flex h-8 w-full items-center gap-2 rounded-lg border border-line-control px-3 text-xs font-medium text-ink-secondary hover:bg-hover hover:text-ink"
+            className="flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-line-control px-3 text-xs font-medium text-ink-secondary hover:bg-hover hover:text-ink md:w-full"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset All Defaults
+            <span className="hidden sm:inline">Reset All Defaults</span>
+            <span className="sm:hidden">Reset</span>
           </button>
         </div>
       </nav>
 
       {/* Main settings content */}
-      <div className="min-h-0 flex-1 overflow-auto p-6">
+      <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
         <div className="mx-auto max-w-2xl space-y-6">
           {category === 'appearance' && (
             <section className="space-y-6">

@@ -54,8 +54,8 @@ export const OcrTool: React.FC<{ onDone: (fileName: string, summary: string) => 
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-4 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200">
-        Powered by client-side <strong>Tesseract.js WASM</strong>. Recognition runs locally on your CPU — scanned images are never uploaded. (First run downloads the selected language pack and caches it.)
+      <div className="rounded-lg border border-line bg-chrome p-4 text-xs text-ink-secondary">
+        Powered by client-side <strong className="text-ink">Tesseract.js WASM</strong>. Recognition runs locally on your CPU — scanned images are never uploaded. (First run downloads the selected language pack and caches it.)
       </div>
 
       <FileDropzone
@@ -70,17 +70,17 @@ export const OcrTool: React.FC<{ onDone: (fileName: string, summary: string) => 
       />
 
       {file && (
-        <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-end gap-4 rounded-lg border border-line bg-panel p-5">
           <label className="text-xs">
-            <span className="mb-1 block font-semibold text-slate-500">Document Language</span>
-            <select value={lang} onChange={(e) => setLang(e.target.value)} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800">
+            <span className="mb-1 block font-medium text-ink-muted">Document Language</span>
+            <select value={lang} onChange={(e) => setLang(e.target.value)} className="rounded-md border border-line-control bg-chrome px-3 py-2 text-sm text-ink">
               {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
             </select>
           </label>
           <button
             disabled={busy}
             onClick={run}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-accent px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanText className="h-4 w-4" />}
             {busy ? `${status} (${progress}%)` : 'Run Local OCR'}
@@ -89,21 +89,21 @@ export const OcrTool: React.FC<{ onDone: (fileName: string, summary: string) => 
       )}
 
       {pdfOut && (
-        <div className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm dark:border-emerald-900 dark:bg-slate-900">
+        <div className="space-y-4 rounded-lg border border-accent-line bg-panel p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-accent-ink">
               <CheckCircle2 className="h-4 w-4" /> OCR Complete ({wordCount.toLocaleString()} per-word bounding boxes embedded)
             </span>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => downloadBytes(pdfOut, `${stripExtension(file!.name)}_searchable.pdf`)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition hover:bg-accent-hover"
               >
                 <Download className="h-3.5 w-3.5" /> Searchable PDF
               </button>
               <button
                 onClick={() => downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${stripExtension(file!.name)}_ocr.txt`)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold dark:border-slate-700"
+                className="inline-flex items-center gap-1.5 rounded-md border border-line-control bg-chrome px-3 py-2 text-xs font-medium text-ink transition hover:bg-hover"
               >
                 <Download className="h-3.5 w-3.5" /> .TXT
               </button>
@@ -113,17 +113,17 @@ export const OcrTool: React.FC<{ onDone: (fileName: string, summary: string) => 
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1800);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold dark:border-slate-700"
+                className="inline-flex items-center gap-1.5 rounded-md border border-line-control bg-chrome px-3 py-2 text-xs font-medium text-ink transition hover:bg-hover"
               >
                 <Copy className="h-3.5 w-3.5" /> {copied ? 'Copied!' : 'Copy'}
               </button>
             </div>
           </div>
-          <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-xs dark:bg-slate-950">{text}</pre>
+          <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-chrome p-4 text-xs text-ink-secondary">{text}</pre>
         </div>
       )}
 
-      {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">{error}</p>}
+      {error && <p className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-ink">{error}</p>}
     </div>
   );
 };

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Clock,
   ExternalLink,
+  Menu,
   Moon,
   Search,
   Sun,
@@ -59,6 +60,7 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [pendingFile, setPendingFile] = useState<{ name: string; data: Uint8Array } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -208,150 +210,258 @@ export default function App() {
   };
 
   const currentMeta = TOOL_BY_ID[activeTool];
+  const activeCategoryMeta = CATEGORIES.find((c) => c.id === selectedCategory);
   const isDesktop = Boolean(getElectronAPI()?.isDesktop);
 
+  const headerTitle =
+    activeView === 'tool'
+      ? currentMeta.name
+      : activeView === 'workflows'
+      ? 'Workflows'
+      : selectedCategory === 'all'
+      ? 'All Tools'
+      : activeCategoryMeta?.label || 'All Tools';
+
+  const brandMark = (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M6 3h8l4 4v14a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 21V4.5A1.5 1.5 0 0 1 6 3Z"
+        className="fill-panel stroke-accent"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M14 3v3.5a1 1 0 0 0 1 1h3.5" className="stroke-accent" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M8 12.5h8M8 16h5.5" className="stroke-ink" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+
+  const renderSidebarContent = (onNavigate?: () => void) => (
+    <>
+      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-2.5 pb-4 pt-3">
+        <div className="space-y-0.5">
+          <button
+            type="button"
+            aria-current={activeView === 'home' && selectedCategory === 'all' ? 'page' : undefined}
+            onClick={() => {
+              goHome('all');
+              onNavigate?.();
+            }}
+            className={`flex h-8 w-full items-center justify-between rounded-md px-2.5 text-[13px] transition-colors ${
+              activeView === 'home' && selectedCategory === 'all'
+                ? 'nav-active-rail bg-accent-soft font-medium text-ink'
+                : 'text-ink-secondary hover:bg-hover hover:text-ink'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <Wrench
+                className={`h-3.5 w-3.5 ${
+                  activeView === 'home' && selectedCategory === 'all' ? 'text-accent-ink' : 'text-ink-muted'
+                }`}
+              />
+              All Tools
+            </span>
+            <span className="font-mono text-[11px] tabular-nums text-ink-muted">{TOOLS.length}</span>
+          </button>
+
+          <button
+            type="button"
+            aria-current={activeView === 'workflows' ? 'page' : undefined}
+            onClick={() => {
+              openWorkflows();
+              onNavigate?.();
+            }}
+            className={`flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
+              activeView === 'workflows'
+                ? 'nav-active-rail bg-accent-soft font-medium text-ink'
+                : 'text-ink-secondary hover:bg-hover hover:text-ink'
+            }`}
+          >
+            <Workflow
+              className={`h-3.5 w-3.5 ${activeView === 'workflows' ? 'text-accent-ink' : 'text-ink-muted'}`}
+            />
+            Workflows
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setHistoryOpen(true);
+              onNavigate?.();
+            }}
+            className="flex h-8 w-full items-center justify-between rounded-md px-2.5 text-[13px] text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
+          >
+            <span className="flex items-center gap-2.5">
+              <Clock className="h-3.5 w-3.5 text-ink-muted" />
+              History
+            </span>
+            {history.length > 0 && (
+              <span className="font-mono text-[11px] tabular-nums text-ink-muted">{history.length}</span>
+            )}
+          </button>
+        </div>
+
+        <div className="mb-1.5 mt-6 px-2.5 text-[11px] font-medium text-ink-muted">
+          Categories
+        </div>
+        <div className="space-y-0.5">
+          {CATEGORIES.map((cat) => {
+            const count = TOOLS.filter((t) => t.category === cat.id).length;
+            const active = activeView === 'home' && selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => {
+                  goHome(cat.id);
+                  onNavigate?.();
+                }}
+                className={`flex h-8 w-full items-center justify-between rounded-md px-2.5 text-[13px] transition-colors ${
+                  active
+                    ? 'nav-active-rail bg-accent-soft font-medium text-ink'
+                    : 'text-ink-secondary hover:bg-hover hover:text-ink'
+                }`}
+              >
+                <span className="truncate">{cat.label.replace(' PDF', '')}</span>
+                <span className="font-mono text-[11px] tabular-nums text-ink-muted">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <div className="space-y-0.5 border-t border-line p-2.5">
+        <button
+          type="button"
+          onClick={() => setDark((d) => !d)}
+          className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
+        >
+          {dark ? <Sun className="h-3.5 w-3.5 text-ink-muted" /> : <Moon className="h-3.5 w-3.5 text-ink-muted" />}
+          {dark ? 'Light Mode' : 'Dark Mode'}
+        </button>
+        {!isDesktop && (
+          <a
+            href="https://github.com/Ice54/PowerTools/releases"
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-8 w-full items-center justify-between rounded-md px-2.5 text-[13px] text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
+          >
+            <span>Desktop App</span>
+            <ExternalLink className="h-3 w-3 text-ink-muted" />
+          </a>
+        )}
+      </div>
+    </>
+  );
+
   return (
-    <div className="flex h-screen overflow-hidden bg-canvas text-ink">
+    <div className="flex h-screen w-screen overflow-hidden bg-canvas text-ink">
+      <a
+        href="#main-workspace"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-1.5 focus:text-xs focus:font-medium focus:text-on-accent"
+      >
+        Skip to content
+      </a>
+
       {/* Quiet Two-Pane Sidebar (matching Cull & Husk) */}
       <aside className="hidden w-48 shrink-0 flex-col border-r border-line bg-chrome md:flex">
         <button
+          type="button"
           onClick={() => goHome('all')}
-          className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 text-left transition hover:bg-hover/60"
+          className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 text-left transition-colors hover:bg-hover/60"
         >
-          <span className="h-2 w-2 rounded-full bg-accent" />
+          {brandMark}
           <span className="text-[14px] font-semibold tracking-tight text-ink">Folio</span>
         </button>
-
-        <nav className="flex-1 overflow-y-auto px-2 py-3">
-          <div className="space-y-0.5">
-            <button
-              onClick={() => goHome('all')}
-              className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition ${
-                activeView === 'home' && selectedCategory === 'all'
-                  ? 'nav-active-rail bg-active font-medium text-ink'
-                  : 'text-ink-secondary hover:bg-hover hover:text-ink'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <Wrench className="h-3.5 w-3.5" />
-                All Tools
-              </span>
-              <span className="tabular-nums text-[11px] text-ink-muted">{TOOLS.length}</span>
-            </button>
-
-            <button
-              onClick={openWorkflows}
-              className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition ${
-                activeView === 'workflows'
-                  ? 'nav-active-rail bg-active font-medium text-ink'
-                  : 'text-ink-secondary hover:bg-hover hover:text-ink'
-              }`}
-            >
-              <Workflow className="h-3.5 w-3.5" />
-              Workflows
-            </button>
-
-            <button
-              onClick={() => setHistoryOpen(true)}
-              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] text-ink-secondary transition hover:bg-hover hover:text-ink"
-            >
-              <span className="flex items-center gap-2">
-                <Clock className="h-3.5 w-3.5" />
-                History
-              </span>
-              {history.length > 0 && (
-                <span className="tabular-nums text-[11px] text-ink-muted">{history.length}</span>
-              )}
-            </button>
-          </div>
-
-          <div className="mt-5 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-            Categories
-          </div>
-          <div className="space-y-0.5">
-            {CATEGORIES.map((cat) => {
-              const count = TOOLS.filter((t) => t.category === cat.id).length;
-              const active = activeView === 'home' && selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => goHome(cat.id)}
-                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[12.5px] transition ${
-                    active
-                      ? 'nav-active-rail bg-active font-medium text-ink'
-                      : 'text-ink-secondary hover:bg-hover hover:text-ink'
-                  }`}
-                >
-                  <span className="truncate">{cat.label.replace(' PDF', '')}</span>
-                  <span className="tabular-nums text-[11px] text-ink-muted">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
-        <div className="space-y-0.5 border-t border-line p-2">
-          <button
-            onClick={() => setDark((d) => !d)}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[12.5px] text-ink-secondary transition hover:bg-hover hover:text-ink"
-          >
-            {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            {dark ? 'Light Mode' : 'Dark Mode'}
-          </button>
-          {!isDesktop && (
-            <a
-              href="https://github.com/Ice54/PowerTools/releases"
-              target="_blank"
-              rel="noreferrer"
-              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[12.5px] text-ink-secondary transition hover:bg-hover hover:text-ink"
-            >
-              <span>Desktop App</span>
-              <ExternalLink className="h-3 w-3 text-ink-muted" />
-            </a>
-          )}
-        </div>
+        {renderSidebarContent()}
       </aside>
+
+      {/* Narrow / mobile slide-out navigation drawer */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-50 flex bg-black/55 backdrop-blur-xs md:hidden"
+          onClick={() => setMobileNavOpen(false)}
+        >
+          <aside
+            className="flex h-full w-60 flex-col border-r border-line bg-chrome shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
+              <button
+                type="button"
+                onClick={() => {
+                  goHome('all');
+                  setMobileNavOpen(false);
+                }}
+                className="flex items-center gap-2"
+              >
+                {brandMark}
+                <span className="text-[14px] font-semibold tracking-tight text-ink">Folio</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Close navigation"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:bg-hover hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {renderSidebarContent(() => setMobileNavOpen(false))}
+          </aside>
+        </div>
+      )}
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-4 sm:px-6">
-          {/* Mobile brand */}
-          <button
-            onClick={() => goHome('all')}
-            className="flex items-center gap-2 md:hidden"
-          >
-            <span className="h-2 w-2 rounded-full bg-accent" />
-            <span className="text-[14px] font-semibold tracking-tight text-ink">Folio</span>
-          </button>
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-panel text-ink-secondary hover:bg-hover hover:text-ink md:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
 
-          {activeView === 'tool' ? (
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+            {activeView === 'tool' && (
               <button
+                type="button"
                 onClick={() => goHome()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:border-line-control hover:text-ink"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-control hover:text-ink"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                Back
+                <span className="hidden sm:inline">Back</span>
               </button>
-              <span className="truncate text-[13.5px] font-semibold text-ink">{currentMeta.name}</span>
-            </div>
-          ) : activeView === 'workflows' ? (
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="text-[13.5px] font-semibold text-ink">Workflows</span>
-            </div>
-          ) : (
-            <div className="relative flex-1 max-w-md">
+            )}
+
+            <h1 className="truncate text-[15px] font-semibold tracking-tight text-ink">
+              {headerTitle}
+            </h1>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="relative w-32 sm:w-60">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
               <input
                 ref={searchInputRef}
-                type="text"
+                type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Search ${TOOLS.length} tools...`}
-                className="h-8 w-full rounded-md border border-line bg-panel pl-8 pr-14 text-[12.5px] text-ink placeholder:text-ink-muted outline-none transition focus:border-line-strong"
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (activeView !== 'home') {
+                    setActiveView('home');
+                    window.location.hash = '#/';
+                  }
+                }}
+                placeholder="Search…"
+                aria-label="Search tools"
+                className="h-8 w-full rounded-md border border-line bg-chrome pl-8 pr-8 text-xs text-ink outline-none transition-colors placeholder:text-ink-muted focus:border-line-strong focus:bg-canvas sm:pr-14"
               />
               {searchQuery ? (
                 <button
+                  type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink-muted hover:text-ink"
@@ -359,40 +469,25 @@ export default function App() {
                   <X className="h-3.5 w-3.5" />
                 </button>
               ) : (
-                <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-chrome px-1.5 py-0.5 font-mono text-[10px] text-ink-muted sm:inline">
+                <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-ink-muted sm:inline">
                   Ctrl K
                 </kbd>
               )}
             </div>
-          )}
 
-          {/* Mobile quick actions */}
-          <div className="ml-auto flex items-center gap-1.5 md:hidden">
             <button
-              onClick={openWorkflows}
-              className="rounded-md border border-line bg-panel p-1.5 text-ink-secondary hover:text-ink"
-              title="Workflows"
-            >
-              <Workflow className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => setHistoryOpen(true)}
-              className="rounded-md border border-line bg-panel p-1.5 text-ink-secondary hover:text-ink"
-              title="History"
-            >
-              <Clock className="h-4 w-4" />
-            </button>
-            <button
+              type="button"
               onClick={() => setDark((d) => !d)}
-              className="rounded-md border border-line bg-panel p-1.5 text-ink-secondary hover:text-ink"
-              title="Toggle theme"
+              aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={dark ? 'Light Mode' : 'Dark Mode'}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-hover hover:text-ink"
             >
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto">
+        <main id="main-workspace" className="min-h-0 flex-1 overflow-y-auto">
           {activeView === 'home' && (
             <ToolGrid
               selectedCategory={selectedCategory}
@@ -407,15 +502,15 @@ export default function App() {
           {activeView === 'workflows' && <WorkflowBuilder onLogHistory={logWorkflow} />}
 
           {activeView === 'tool' && (
-            <div className="mx-auto max-w-5xl px-4 py-7 sm:px-6">
+            <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
               <div className="mb-6 flex items-center gap-3.5 border-b border-line pb-5">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line bg-chrome text-ink-secondary">
                   <ToolIcon name={currentMeta.icon} className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-xl font-semibold tracking-tight text-ink">
+                  <h2 className="text-lg font-semibold tracking-tight text-ink">
                     {currentMeta.name}
-                  </h1>
+                  </h2>
                   <p className="text-[13px] text-ink-secondary">{currentMeta.shortDesc}</p>
                 </div>
               </div>

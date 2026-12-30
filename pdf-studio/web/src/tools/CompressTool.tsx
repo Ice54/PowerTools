@@ -116,33 +116,39 @@ export const CompressTool: React.FC<{ onDone: (fileName: string, summary: string
       )}
 
       {results.length > 0 && (
-        <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 dark:border-emerald-900 dark:bg-emerald-950/30">
-          <div className="flex items-center gap-2 text-sm font-bold text-emerald-800 dark:text-emerald-300">
+        <div className="space-y-2.5 rounded-lg border border-accent-line bg-accent-soft p-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-accent-ink">
             <CheckCircle2 className="h-4 w-4" /> Compression Complete
           </div>
-          {results.map((r, i) => {
-            const pct = r.origSize > 0 ? Math.round((1 - r.newSize / r.origSize) * 100) : 0;
-            return (
-              <div key={i} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3.5 text-xs shadow-sm dark:bg-slate-900">
-                <div>
-                  <div className="font-semibold text-slate-900 dark:text-white">{r.name}</div>
-                  <div className="text-slate-500">{formatBytes(r.origSize)} → <strong>{formatBytes(r.newSize)}</strong> • {r.note}</div>
+          <div className="divide-y divide-line overflow-hidden rounded-md border border-line bg-panel">
+            {results.map((r, i) => {
+              const pct = r.origSize > 0 ? Math.round((1 - r.newSize / r.origSize) * 100) : 0;
+              return (
+                <div key={i} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 text-xs">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-ink">{r.name}</div>
+                    <div className="text-ink-muted tabular-nums">
+                      {formatBytes(r.origSize)} → <strong className="text-ink-secondary">{formatBytes(r.newSize)}</strong> · {r.note}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <span className={`font-mono text-xs font-semibold tabular-nums ${pct > 0 ? 'text-accent-ink' : 'text-ink-muted'}`}>
+                      {pct > 0 ? `-${pct}%` : '0%'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => downloadBytes(r.bytes, r.name)}
+                      className="rounded-md p-1.5 text-ink-secondary hover:bg-hover hover:text-ink"
+                      title="Download again"
+                      aria-label={`Download ${r.name}`}
+                    >
+                      <Download className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className={`rounded-full px-2.5 py-0.5 font-bold ${pct > 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600'}`}>
-                    {pct > 0 ? `-${pct}%` : '0%'}
-                  </span>
-                  <button
-                    onClick={() => downloadBytes(r.bytes, r.name)}
-                    className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    title="Download again"
-                  >
-                    <Download className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 

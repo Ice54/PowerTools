@@ -5,6 +5,7 @@ import {
   FolderSearch,
   History,
   Layers,
+  Menu,
   Power,
   RefreshCw,
   Search,
@@ -192,6 +193,7 @@ export default function App() {
   const [confirmState, setConfirmState] = useState<ConfirmDialogProps | null>(null);
   const [undoEntry, setUndoEntry] = useState<UndoEntry | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
   const dragDepthRef = useRef(0);
@@ -1014,16 +1016,25 @@ export default function App() {
         Skip to content
       </a>
 
-      {/* Quiet minimal sidebar */}
-      <aside className="flex w-48 shrink-0 flex-col border-r border-line bg-chrome">
-        <div className="flex h-14 items-center gap-2 px-5">
-          <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-          <span className="text-[13px] font-semibold tracking-tight text-ink">
+      {/* Quiet minimal sidebar (collapses into drawer on narrow windows) */}
+      <aside className="hidden w-48 shrink-0 flex-col border-r border-line bg-chrome md:flex">
+        <div className="flex h-14 items-center gap-2 border-b border-line px-4">
+          <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M5 7h14l-1.5 11.5a2 2 0 0 1-2 1.75h-7a2 2 0 0 1-2-1.75L5 7Z"
+              className="fill-panel stroke-accent"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+            <path d="M3.5 7h17M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2" className="stroke-ink" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M10 11.5l4 4M14 11.5l-4 4" className="stroke-danger" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
+          <span className="text-[14px] font-semibold tracking-tight text-ink">
             Cull
           </span>
         </div>
 
-        <nav aria-label="Main navigation" className="flex-1 overflow-auto px-2.5 pb-4">
+        <nav aria-label="Main navigation" className="flex-1 overflow-auto px-2.5 pb-4 pt-3">
           <div className="space-y-0.5">
             {primaryNav.map((item) => {
               const active = section === item.id;
@@ -1096,15 +1107,135 @@ export default function App() {
         </div>
       </aside>
 
+      {/* Narrow / mobile slide-out navigation drawer */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-50 flex bg-black/55 backdrop-blur-xs md:hidden"
+          onClick={() => setMobileNavOpen(false)}
+        >
+          <aside
+            className="flex h-full w-60 flex-col border-r border-line bg-chrome shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex h-14 items-center justify-between border-b border-line px-4">
+              <div className="flex items-center gap-2">
+                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M5 7h14l-1.5 11.5a2 2 0 0 1-2 1.75h-7a2 2 0 0 1-2-1.75L5 7Z"
+                    className="fill-panel stroke-accent"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                  />
+                  <path d="M3.5 7h17M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2" className="stroke-ink" strokeWidth="1.6" strokeLinecap="round" />
+                  <path d="M10 11.5l4 4M14 11.5l-4 4" className="stroke-danger" strokeWidth="1.7" strokeLinecap="round" />
+                </svg>
+                <span className="text-[14px] font-semibold tracking-tight text-ink">Cull</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Close navigation"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:bg-hover hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <nav aria-label="Mobile navigation" className="flex-1 overflow-auto px-2.5 pb-4 pt-3">
+              <div className="space-y-0.5">
+                {primaryNav.map((item) => {
+                  const active = section === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setSection(item.id);
+                        setMobileNavOpen(false);
+                      }}
+                      className={`flex h-8 w-full items-center justify-between rounded-md px-2.5 text-[13px] transition-colors ${
+                        active
+                          ? 'nav-active-rail bg-accent-soft font-medium text-ink'
+                          : 'text-ink-secondary hover:bg-hover hover:text-ink'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className={active ? 'text-accent-ink' : 'text-ink-muted'}>{item.icon}</span>
+                        {item.label}
+                      </span>
+                      {item.count !== undefined && (
+                        <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                          {item.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mb-1.5 mt-6 px-2.5 text-[11px] font-medium text-ink-muted">Tools</div>
+              <div className="space-y-0.5">
+                {toolsNav.map((item) => {
+                  const active = section === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setSection(item.id);
+                        setMobileNavOpen(false);
+                      }}
+                      className={`flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
+                        active
+                          ? 'nav-active-rail bg-accent-soft font-medium text-ink'
+                          : 'text-ink-secondary hover:bg-hover hover:text-ink'
+                      }`}
+                    >
+                      <span className={active ? 'text-accent-ink' : 'text-ink-muted'}>{item.icon}</span>
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+            <div className="border-t border-line p-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSection('settings');
+                  setMobileNavOpen(false);
+                }}
+                className={`flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
+                  section === 'settings'
+                    ? 'nav-active-rail bg-accent-soft font-medium text-ink'
+                    : 'text-ink-secondary hover:bg-hover hover:text-ink'
+                }`}
+              >
+                <Settings className={`h-3.5 w-3.5 ${section === 'settings' ? 'text-accent-ink' : 'text-ink-muted'}`} />
+                Settings
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line px-6">
-          <h1 className="text-[15px] font-semibold tracking-tight text-ink">
-            {sectionTitle[section]}
-          </h1>
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-panel text-ink-secondary hover:bg-hover hover:text-ink md:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <h1 className="truncate text-[15px] font-semibold tracking-tight text-ink">
+              {sectionTitle[section]}
+            </h1>
+          </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative hidden w-60 sm:block">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="relative w-32 sm:w-56">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
               <input
                 ref={searchInputRef}
@@ -1116,7 +1247,7 @@ export default function App() {
                 }}
                 placeholder="Search…"
                 aria-label="Search applications"
-                className="h-8 w-full rounded-md border border-line bg-chrome pl-8 pr-3 text-xs text-ink outline-none transition-colors placeholder:text-ink-muted focus:border-line-strong focus:bg-canvas"
+                className="h-8 w-full rounded-md border border-line bg-chrome pl-8 pr-2.5 text-xs text-ink outline-none transition-colors placeholder:text-ink-muted focus:border-line-strong focus:bg-canvas"
               />
             </div>
 
@@ -1348,13 +1479,13 @@ export default function App() {
       )}
 
       {floatingCrosshairPreview && !isDesktop && (
-        <div className="fixed right-6 top-16 z-40 flex items-center gap-2 rounded-full border border-line-control bg-elevated px-3 py-1.5 shadow-xl">
+        <div className="fixed right-6 top-16 z-40 flex items-center gap-2 rounded-md border border-line-control bg-elevated px-3 py-1.5 shadow-xl">
           <Crosshair className="h-3.5 w-3.5 text-accent-ink" />
           <span className="text-xs font-medium text-ink">Hunter</span>
           <button
             type="button"
             onClick={handlePickTargetFile}
-            className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-medium text-on-accent hover:bg-accent-hover"
+            className="rounded bg-danger px-2.5 py-0.5 text-[11px] font-medium text-on-danger transition hover:bg-danger-hover"
           >
             Pick App
           </button>
@@ -1362,7 +1493,7 @@ export default function App() {
             type="button"
             onClick={() => setFloatingCrosshairPreview(false)}
             aria-label="Close floating crosshair"
-            className="flex h-5 w-5 items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-ink"
+            className="flex h-5 w-5 items-center justify-center rounded text-ink-muted hover:bg-hover hover:text-ink"
           >
             <X className="h-3 w-3" />
           </button>

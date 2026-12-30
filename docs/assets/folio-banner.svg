@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 300" role="img" aria-label="Folio — 38-tool offline PDF suite">
+  <defs>
+    <linearGradient id="folio-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#131416" />
+      <stop offset="1" stop-color="#17191c" />
+    </linearGradient>
+    <radialGradient id="folio-glow" cx="0.86" cy="0.18" r="0.55">
+      <stop offset="0" stop-color="#a6b7c8" stop-opacity="0.12" />
+      <stop offset="1" stop-color="#a6b7c8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="300" rx="16" fill="url(#folio-bg)" />
+  <rect width="1280" height="300" rx="16" fill="url(#folio-glow)" />
+  <rect x="0.75" y="0.75" width="1278.5" height="298.5" rx="15.25" fill="none" stroke="#2a2d33" stroke-width="1.5" />
+
+  <g transform="translate(64 88)">
+    <rect width="124" height="124" rx="22" fill="#191b1e" stroke="#2f333a" stroke-width="1.5" />
+    <path d="M40 28h29l19 19v44a5 5 0 0 1-5 5H40a5 5 0 0 1-5-5V33a5 5 0 0 1 5-5Z" fill="#131416" stroke="#a6b7c8" stroke-width="3.2" stroke-linejoin="round" />
+    <path d="M69 28v15a4 4 0 0 0 4 4h15" stroke="#a6b7c8" stroke-width="3.2" stroke-linejoin="round" />
+    <path d="M46 64h31M46 76h21" stroke="#e8eaed" stroke-width="3.2" stroke-linecap="round" />
+  </g>
+
+  <text x="224" y="136" fill="#e8eaed" font-family="'Segoe UI Variable Display','Plus Jakarta Sans','Segoe UI',sans-serif" font-size="60" font-weight="700" letter-spacing="-1.6">Folio</text>
+  <text x="226" y="178" fill="#9ea5b0" font-family="'Segoe UI Variable Text','Plus Jakarta Sans','Segoe UI',sans-serif" font-size="22">38 local PDF tools with zero accounts, zero limits, and offline execution.</text>
+
+  <g transform="translate(226 212)" font-family="'JetBrains Mono','Cascadia Mono',ui-monospace,monospace" font-size="14" fill="#a6b7c8">
+    <text x="0" y="0">ORGANIZE &amp; SPLIT</text>
+    <text x="155" y="0" fill="#5c626d">|</text>
+    <text x="180" y="0">OFFICE, URL &amp; PDF/A</text>
+    <text x="360" y="0" fill="#5c626d">|</text>
+    <text x="385" y="0">OCR &amp; DIFF</text>
+    <text x="488" y="0" fill="#5c626d">|</text>
+    <text x="513" y="0">AES-256 &amp; REDACT</text>
+  </g>
+</svg>

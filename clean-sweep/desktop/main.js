@@ -18,8 +18,8 @@ function createWindow() {
   mainWin = new BrowserWindow({
     width: 1400,
     height: 880,
-    minWidth: 1020,
-    minHeight: 640,
+    minWidth: 640,
+    minHeight: 520,
     title: 'Cull',
     backgroundColor: '#131416',
     autoHideMenuBar: true,
@@ -111,7 +111,7 @@ function createHunterOverlay() {
     resizable: false,
     alwaysOnTop: true,
     skipTaskbar: true,
-    backgroundColor: '#1b1d20',
+    backgroundColor: '#191b1e',
     title: 'Cull Hunter',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -129,10 +129,10 @@ function createHunterOverlay() {
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     height: 60px;
-    background: #1b1d20;
-    color: #e9ecf0;
-    font-family: system-ui, -apple-system, sans-serif;
-    border: 1px solid #353941;
+    background: #191b1e;
+    color: #e8eaed;
+    font-family: "Segoe UI Variable Text", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    border: 1px solid #2a2d33;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -143,18 +143,18 @@ function createHunterOverlay() {
   .left { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 600; }
   .dot {
     width: 24px; height: 24px; border-radius: 6px;
-    background: #282c32; border: 1px solid #414650;
-    display: grid; place-items: center; color: #b7c2d0;
+    background: #1f2226; border: 1px solid #3a3e46;
+    display: grid; place-items: center; color: #a6b7c8;
   }
   .actions { display: flex; align-items: center; gap: 6px; -webkit-app-region: no-drag; }
   button {
-    border: 0; border-radius: 6px; font: 600 11px system-ui, sans-serif;
+    border: 0; border-radius: 6px; font: 600 11px "Segoe UI Variable Text", "Plus Jakarta Sans", system-ui, sans-serif;
     cursor: pointer; height: 28px;
   }
-  .pick { background: #c2414b; color: #fff; padding: 0 10px; }
-  .pick:hover { background: #d44d57; }
-  .close { background: transparent; color: #9aa1ac; width: 26px; font-size: 15px; }
-  .close:hover { background: #2c3037; color: #fff; }
+  .pick { background: #b5545c; color: #f8eaeb; padding: 0 10px; }
+  .pick:hover { background: #c7636b; }
+  .close { background: transparent; color: #848b96; width: 26px; font-size: 15px; }
+  .close:hover { background: #23262b; color: #e8eaed; }
 </style>
 </head>
 <body>

@@ -242,7 +242,7 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
   const exportSummaryJson = async () => {
     if (!summary) return;
     const content = JSON.stringify(summary, null, 2);
-    const name = `cleansweep-report-${new Date().toISOString().slice(0, 10)}.json`;
+    const name = `cull-report-${new Date().toISOString().slice(0, 10)}.json`;
     if (window.cleanSweepAPI) {
       await window.cleanSweepAPI.exportReport({ defaultName: name, content });
     } else {
@@ -251,8 +251,8 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
   };
 
   const renderKindIcon = (kind: LeftoverItem['kind']) => {
-    if (kind === 'registry') return <KeyRound className="h-3.5 w-3.5 text-amber-500" />;
-    if (kind === 'folder' || kind === 'cache') return <Folder className="h-3.5 w-3.5 text-blue-500" />;
+    if (kind === 'registry') return <KeyRound className="h-3.5 w-3.5 text-accent-ink" />;
+    if (kind === 'folder' || kind === 'cache') return <Folder className="h-3.5 w-3.5 text-ink-secondary" />;
     return <FileText className="h-3.5 w-3.5 text-ink-muted" />;
   };
 
@@ -267,7 +267,7 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
       <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-2xl">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+        <div className="flex items-center justify-between border-b border-line px-4 py-3.5 sm:px-6 sm:py-4">
           <div>
             <h2 className="text-base font-semibold text-ink">
               {forceRemove
@@ -294,7 +294,7 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
         </div>
 
         {/* Stepper */}
-        <div className="grid grid-cols-4 border-b border-line bg-chrome text-xs">
+        <div className="grid grid-cols-4 border-b border-line bg-chrome text-[11px] sm:text-xs">
           {stages.map((st, idx) => {
             const currentIdx = stages.findIndex((x) => x.id === stage);
             const active = st.id === stage;
@@ -302,12 +302,12 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
             return (
               <div
                 key={st.id}
-                className={`flex items-center justify-center gap-2 border-b-2 px-3 py-2.5 font-medium transition-colors ${
+                className={`flex items-center justify-center gap-1.5 truncate border-b-2 px-1.5 py-2.5 font-medium transition-colors sm:gap-2 sm:px-3 ${
                   active
-                    ? 'border-accent text-accent-ink '
+                    ? 'border-accent text-accent-ink'
                     : passed
-                    ? 'border-emerald-600/60 text-success-ink '
-                    : 'border-transparent text-ink-muted '
+                    ? 'border-accent/60 text-success-ink'
+                    : 'border-transparent text-ink-muted'
                 }`}
               >
                 {passed && <Check className="h-3.5 w-3.5" />}

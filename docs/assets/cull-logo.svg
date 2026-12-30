@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" fill="none" role="img" aria-label="Cull logo">
+  <rect x="2" y="2" width="84" height="84" rx="18" fill="#131416" stroke="#2a2d33" stroke-width="2" />
+  <path d="M24 30h40l-4.2 33a4.5 4.5 0 0 1-4.5 4H32.7a4.5 4.5 0 0 1-4.5-4L24 30Z" fill="#191b1e" stroke="#a6b7c8" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M20 30h48" stroke="#e8eaed" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M35 30v-4a3.5 3.5 0 0 1 3.5-3.5h11A3.5 3.5 0 0 1 53 26v4" stroke="#e8eaed" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M37 42l14 14M51 42L37 56" stroke="#b5545c" stroke-width="2.8" stroke-linecap="round" />
+</svg>

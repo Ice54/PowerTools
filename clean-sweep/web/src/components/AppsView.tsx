@@ -364,8 +364,8 @@ export const AppsView: React.FC<AppsViewProps> = ({
     >
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Single clean underline-tab strip + overflow options menu */}
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-line px-6">
-          <div role="tablist" aria-label="Application filters" className="flex h-full items-center gap-5">
+        <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-3 sm:px-6">
+          <div role="tablist" aria-label="Application filters" className="flex h-full min-w-0 flex-1 items-center gap-3.5 overflow-x-auto sm:gap-5">
             {tabs.map((tab) => {
               const active = filter === tab.id;
               return (
@@ -375,7 +375,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
                   type="button"
                   aria-selected={active}
                   onClick={() => setFilter(tab.id)}
-                  className={`relative flex h-full items-center gap-1.5 whitespace-nowrap text-[13px] transition-colors ${
+                  className={`relative flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] transition-colors ${
                     active
                       ? 'font-medium text-ink'
                       : 'text-ink-muted hover:text-ink-secondary'
@@ -509,7 +509,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
             <table className="w-full border-collapse text-left text-[13px]">
               <thead className="sticky top-0 z-10 border-b border-line bg-canvas text-[11px] font-medium text-ink-muted">
                 <tr>
-                  <th className="w-14 py-2.5 pl-6 pr-2">
+                  <th className="w-10 py-2.5 pl-3 pr-1 sm:w-14 sm:pl-6 sm:pr-2">
                     <button
                       type="button"
                       onClick={toggleSelectAllVisible}
@@ -527,7 +527,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
                       </span>
                     </button>
                   </th>
-                  <th className="group/th py-2.5 pr-4">
+                  <th className="group/th py-2.5 pr-3 sm:pr-4">
                     <button
                       type="button"
                       onClick={() => toggleSort('name')}
@@ -545,7 +545,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
                       Publisher {renderSortIcon('publisher')}
                     </button>
                   </th>
-                  <th className="group/th py-2.5 pr-4">
+                  <th className="group/th hidden py-2.5 pr-4 sm:table-cell">
                     <button
                       type="button"
                       onClick={() => toggleSort('lastUsedDaysAgo')}
@@ -554,7 +554,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
                       Last used {renderSortIcon('lastUsedDaysAgo')}
                     </button>
                   </th>
-                  <th className="group/th py-2.5 pr-4 text-right">
+                  <th className="group/th py-2.5 pr-2 text-right sm:pr-4">
                     <button
                       type="button"
                       onClick={() => toggleSort('sizeBytes')}
@@ -563,7 +563,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
                       Size {renderSortIcon('sizeBytes')}
                     </button>
                   </th>
-                  <th className="w-20 py-2.5 pr-6 text-right" aria-label="Actions" />
+                  <th className="w-16 py-2.5 pr-3 text-right sm:w-20 sm:pr-6" aria-label="Actions" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -600,7 +600,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
                       }`}
                     >
                       <td
-                        className="pl-6 pr-2"
+                        className="pl-3 pr-1 sm:pl-6 sm:pr-2"
                         onClick={(e) => {
                           e.stopPropagation();
                           setFocusedId(app.id);
@@ -624,8 +624,8 @@ export const AppsView: React.FC<AppsViewProps> = ({
                           </span>
                         </button>
                       </td>
-                      <td className="py-1.5 pr-4">
-                        <div className="flex items-center gap-3">
+                      <td className="max-w-0 py-1.5 pr-3 sm:max-w-none sm:pr-4">
+                        <div className="flex items-center gap-2.5 sm:gap-3">
                           <div
                             className={`flex shrink-0 items-center justify-center rounded-md border border-line bg-chrome font-medium text-ink-secondary ${
                               density === 'compact' ? 'h-5 w-5 text-[9px]' : 'h-7 w-7 text-[10px]'
@@ -651,7 +651,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
                       <td className="hidden truncate py-1.5 pr-4 text-xs text-ink-muted lg:table-cell">
                         {app.publisher}
                       </td>
-                      <td className="whitespace-nowrap py-1.5 pr-4 text-xs tabular-nums">
+                      <td className="hidden whitespace-nowrap py-1.5 pr-4 text-xs tabular-nums sm:table-cell">
                         <span
                           className={
                             app.lastUsedDaysAgo >= 120
@@ -662,11 +662,11 @@ export const AppsView: React.FC<AppsViewProps> = ({
                           {formatLastUsed(app.lastUsedDaysAgo)}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap py-1.5 pr-4 text-right font-mono text-xs tabular-nums text-ink">
+                      <td className="whitespace-nowrap py-1.5 pr-2 text-right font-mono text-xs tabular-nums text-ink sm:pr-4">
                         {formatBytes(app.sizeBytes)}
                       </td>
-                      <td className="py-1 pr-6 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="inline-flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                      <td className="py-1 pr-3 text-right sm:pr-6" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-0.5 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                           <button
                             type="button"
                             onClick={() =>
@@ -703,8 +703,8 @@ export const AppsView: React.FC<AppsViewProps> = ({
 
         {/* Minimal floating batch bar (visible only when items are selected) */}
         {selectedIds.size > 0 && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-6">
-            <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-line-control bg-elevated px-3.5 py-2 shadow-lg">
+          <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-3 sm:px-6">
+            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-lg border border-line-control bg-elevated px-3.5 py-2 shadow-lg">
               <span className="pr-1 text-xs font-medium text-ink tabular-nums">
                 {selectedIds.size} selected
               </span>
@@ -743,7 +743,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
         )}
       </div>
 
-      {/* Quiet Inspector Side Drawer (opens only when a row is clicked) */}
+      {/* Quiet Inspector Side Drawer (overlay sheet on narrow screens, resizable column on md+) */}
       {inspectedApp && (
         <>
           <div
@@ -756,11 +756,11 @@ export const AppsView: React.FC<AppsViewProps> = ({
               document.body.style.cursor = 'col-resize';
               document.body.style.userSelect = 'none';
             }}
-            className="w-px shrink-0 cursor-col-resize bg-line transition-colors hover:bg-ink-muted"
+            className="hidden w-px shrink-0 cursor-col-resize bg-line transition-colors hover:bg-ink-muted md:block"
           />
           <aside
-            style={{ width: inspectorWidth }}
-            className="flex shrink-0 flex-col bg-panel"
+            style={{ '--inspector-w': `${inspectorWidth}px` } as React.CSSProperties}
+            className="fixed inset-y-0 right-0 z-30 flex w-full max-w-sm shrink-0 flex-col border-l border-line bg-panel shadow-2xl md:static md:w-[var(--inspector-w)] md:max-w-none md:border-l-0 md:shadow-none"
           >
             <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
               <div className="flex min-w-0 items-center gap-3">

@@ -323,14 +323,14 @@ export const PageGridTool: React.FC<{
                   } ${
                     isHighlighted
                       ? mode === 'remove-pages'
-                        ? 'border-rose-500 ring-2 ring-rose-500/20'
-                        : 'border-emerald-500 ring-2 ring-emerald-500/20'
-                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-800'
+                        ? 'border-danger ring-2 ring-danger/20'
+                        : 'border-accent ring-2 ring-accent/20'
+                      : 'border-line hover:border-line-strong'
                   }`}
                 >
-                  <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+                  <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-md bg-chrome">
                     {pg.sourceIndex === -1 ? (
-                      <span className="text-xs font-medium text-slate-400">Blank Page</span>
+                      <span className="text-xs font-medium text-ink-muted">Blank Page</span>
                     ) : (
                       <img
                         src={pg.thumbUrl}
@@ -340,20 +340,20 @@ export const PageGridTool: React.FC<{
                       />
                     )}
                     {isHighlighted && mode === 'remove-pages' && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-rose-600/35 text-xs font-black uppercase tracking-wider text-white">
+                      <div className="absolute inset-0 flex items-center justify-center bg-danger/35 text-xs font-semibold text-on-danger">
                         Remove
                       </div>
                     )}
                     {isHighlighted && mode === 'extract-pages' && (
-                      <div className="absolute right-1.5 top-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                      <div className="absolute right-1.5 top-1.5 rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-on-accent">
                         Keep
                       </div>
                     )}
                   </div>
 
-                  <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  <div className="mt-2 flex items-center justify-between text-[11px] font-semibold tabular-nums text-ink-secondary">
                     <span>#{idx + 1}</span>
-                    {pg.rotation !== 0 && <span className="text-rose-500">{pg.rotation}°</span>}
+                    {pg.rotation !== 0 && <span className="text-accent-ink">{pg.rotation}°</span>}
                   </div>
 
                   {(mode === 'organize' || mode === 'rotate') && (

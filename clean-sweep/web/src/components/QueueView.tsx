@@ -58,7 +58,7 @@ export const QueueView: React.FC<QueueViewProps> = ({
     <div className="flex h-full min-h-0 overflow-hidden">
       {/* Main queue list */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
           <div className="text-xs text-ink-secondary tabular-nums">
             <strong className="text-ink">{queuedApps.length}</strong> apps staged
             <span className="mx-1.5" aria-hidden="true">·</span>
@@ -67,7 +67,7 @@ export const QueueView: React.FC<QueueViewProps> = ({
             <span className="font-mono">~{totalLeftovers}</span> estimated leftovers
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 rounded-md bg-hover p-0.5 text-[11px]">
               {(['safe', 'moderate', 'advanced'] as ScanDepth[]).map((d) => (
                 <button
@@ -248,7 +248,7 @@ export const QueueView: React.FC<QueueViewProps> = ({
                   <button
                     onClick={() => onDeletePreset(preset.id)}
                     aria-label={`Delete preset ${preset.name}`}
-                    className="rounded p-1 text-ink-muted hover:text-red-500"
+                    className="rounded p-1 text-ink-muted hover:text-danger-ink"
                   >
                     <X className="h-3 w-3" />
                   </button>

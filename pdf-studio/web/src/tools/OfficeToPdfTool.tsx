@@ -103,18 +103,19 @@ export const OfficeToPdfTool: React.FC<{
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-2">
+            <div className="flex gap-1.5 rounded-md border border-line bg-chrome p-1">
               {(['markdown', 'html'] as const).map((m) => (
                 <button
                   key={m}
+                  type="button"
                   onClick={() => setMarkupMode(m)}
-                  className={`rounded-xl px-4 py-2 text-xs font-bold uppercase ${
+                  className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
                     markupMode === m
-                      ? 'bg-orange-600 text-white'
-                      : 'border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+                      ? 'bg-accent text-on-accent'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  {m}
+                  {m === 'markdown' ? 'Markdown' : 'HTML'}
                 </button>
               ))}
             </div>

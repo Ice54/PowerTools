@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" fill="none" role="img" aria-label="Folio logo">
+  <rect x="2" y="2" width="84" height="84" rx="18" fill="#131416" stroke="#2a2d33" stroke-width="2" />
+  <path d="M29 20h20l14 14v31a4 4 0 0 1-4 4H29a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4Z" fill="#191b1e" stroke="#a6b7c8" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M49 20v11a3 3 0 0 0 3 3h11" stroke="#a6b7c8" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M33 45h22M33 54h15" stroke="#e8eaed" stroke-width="2.5" stroke-linecap="round" />
+</svg>

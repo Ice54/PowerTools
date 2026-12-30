@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 300" role="img" aria-label="Cull — Batch uninstaller and leftover cleaner">
+  <defs>
+    <linearGradient id="cull-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#131416" />
+      <stop offset="1" stop-color="#17191c" />
+    </linearGradient>
+    <radialGradient id="cull-glow" cx="0.86" cy="0.18" r="0.55">
+      <stop offset="0" stop-color="#b5545c" stop-opacity="0.12" />
+      <stop offset="1" stop-color="#b5545c" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="300" rx="16" fill="url(#cull-bg)" />
+  <rect width="1280" height="300" rx="16" fill="url(#cull-glow)" />
+  <rect x="0.75" y="0.75" width="1278.5" height="298.5" rx="15.25" fill="none" stroke="#2a2d33" stroke-width="1.5" />
+
+  <g transform="translate(64 88)">
+    <rect width="124" height="124" rx="22" fill="#191b1e" stroke="#2f333a" stroke-width="1.5" />
+    <path d="M34 42h56l-5.8 46a6 6 0 0 1-6 5.3H45.8a6 6 0 0 1-6-5.3L34 42Z" fill="#131416" stroke="#a6b7c8" stroke-width="3.2" stroke-linejoin="round" />
+    <path d="M28 42h68" stroke="#e8eaed" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M49 42v-5.5A4.5 4.5 0 0 1 53.5 32h17a4.5 4.5 0 0 1 4.5 4.5V42" stroke="#e8eaed" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M52 58l20 20M72 58L52 78" stroke="#b5545c" stroke-width="3.6" stroke-linecap="round" />
+  </g>
+
+  <text x="224" y="136" fill="#e8eaed" font-family="'Segoe UI Variable Display','Plus Jakarta Sans','Segoe UI',sans-serif" font-size="60" font-weight="700" letter-spacing="-1.6">Cull</text>
+  <text x="226" y="178" fill="#9ea5b0" font-family="'Segoe UI Variable Text','Plus Jakarta Sans','Segoe UI',sans-serif" font-size="22">Stripped-back batch uninstaller, leftover scanner, and install snapshot monitor.</text>
+
+  <g transform="translate(226 212)" font-family="'JetBrains Mono','Cascadia Mono',ui-monospace,monospace" font-size="14" fill="#a6b7c8">
+    <text x="0" y="0">BATCH QUEUE</text>
+    <text x="115" y="0" fill="#5c626d">|</text>
+    <text x="140" y="0">DEEP LEFTOVERS</text>
+    <text x="280" y="0" fill="#5c626d">|</text>
+    <text x="305" y="0">INSTALL MONITOR</text>
+    <text x="455" y="0" fill="#5c626d">|</text>
+    <text x="480" y="0">HUNTER MODE</text>
+  </g>
+</svg>

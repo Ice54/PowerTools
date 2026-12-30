@@ -86,10 +86,10 @@ export const SummaryTool: React.FC<{ onDone: (fileName: string, summary: string)
           <button
             key={t.id}
             onClick={() => setTab(t.id as 'local' | 'ai-summary' | 'ai-chat')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition ${
               tab === t.id
-                ? 'bg-amber-600 text-white'
-                : 'border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+                ? 'bg-accent text-on-accent'
+                : 'border border-line-control bg-panel text-ink-secondary hover:bg-hover hover:text-ink'
             }`}
           >
             {t.icon} {t.label}
@@ -113,22 +113,22 @@ export const SummaryTool: React.FC<{ onDone: (fileName: string, summary: string)
 
       {summary && tab === 'local' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <label className="flex items-center gap-3 text-xs font-semibold">
-              Summary length: {sentenceLimit} sentences
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel p-4">
+            <label className="flex items-center gap-3 text-xs font-medium text-ink-secondary">
+              Summary length: <span className="font-mono tabular-nums text-ink">{sentenceLimit}</span> sentences
               <input
                 type="range"
                 min={3}
                 max={15}
                 value={sentenceLimit}
                 onChange={(e) => setSentenceLimit(Number(e.target.value))}
-                className="w-36 accent-amber-600"
+                className="w-36 accent-[var(--accent-solid)]"
               />
             </label>
             <button
               disabled={busy}
               onClick={() => handleAnalyze()}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-5 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               Refresh Summary
@@ -142,16 +142,16 @@ export const SummaryTool: React.FC<{ onDone: (fileName: string, summary: string)
               { label: 'Reading Time', val: `~${summary.readingTimeMinutes} min` },
               { label: 'Headings', val: summary.headings.length },
             ].map((s) => (
-              <div key={s.label} className="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <div className="text-2xl font-black text-slate-900 dark:text-white">{s.val}</div>
-                <div className="text-xs text-slate-500">{s.label}</div>
+              <div key={s.label} className="rounded-lg border border-line bg-panel p-4 text-center">
+                <div className="font-mono text-2xl font-semibold tabular-nums text-ink">{s.val}</div>
+                <div className="mt-0.5 text-xs text-ink-muted">{s.label}</div>
               </div>
             ))}
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-lg border border-line bg-panel p-6">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-bold">Key Takeaways (100% Offline)</h3>
+              <h3 className="text-sm font-semibold text-ink">Key Takeaways (100% Offline)</h3>
               <div className="flex gap-2">
                 <button
                   onClick={() => {
@@ -159,7 +159,7 @@ export const SummaryTool: React.FC<{ onDone: (fileName: string, summary: string)
                     setCopied(true);
                     setTimeout(() => setCopied(false), 1800);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold dark:border-slate-700"
+                  className="inline-flex items-center gap-1 rounded-md border border-line-control bg-chrome px-2.5 py-1 text-xs font-medium text-ink transition hover:bg-hover"
                 >
                   <Copy className="h-3.5 w-3.5" /> {copied ? 'Copied!' : 'Copy'}
                 </button>
@@ -168,45 +168,45 @@ export const SummaryTool: React.FC<{ onDone: (fileName: string, summary: string)
                     const md = `# Summary: ${file?.name}\n\n## Key Takeaways\n${summary.keyTakeaways.map((s) => `- ${s}`).join('\n')}\n\n## Top Keywords\n${summary.topKeywords.map((k) => `${k.word} (${k.count})`).join(', ')}\n`;
                     downloadBlob(new Blob([md], { type: 'text/markdown;charset=utf-8' }), `${stripExtension(file?.name || 'doc')}_summary.md`);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold dark:border-slate-700"
+                  className="inline-flex items-center gap-1 rounded-md border border-line-control bg-chrome px-2.5 py-1 text-xs font-medium text-ink transition hover:bg-hover"
                 >
                   <Download className="h-3.5 w-3.5" /> .MD
                 </button>
               </div>
             </div>
             {summary.keyTakeaways.length ? (
-              <ul className="space-y-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+              <ul className="space-y-2.5 text-sm leading-relaxed text-ink-secondary">
                 {summary.keyTakeaways.map((s, i) => (
                   <li key={i} className="flex gap-2.5">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                    <span className="mt-2 h-1 w-1 shrink-0 bg-accent" aria-hidden="true" />
                     <span>{s}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-slate-500">No selectable text detected. Run OCR PDF first for scanned files.</p>
+              <p className="text-xs text-ink-muted">No selectable text detected. Run OCR PDF first for scanned files.</p>
             )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <h3 className="mb-3 text-sm font-bold">Top Keywords</h3>
+            <div className="rounded-lg border border-line bg-panel p-5">
+              <h3 className="mb-3 text-sm font-semibold text-ink">Top Keywords</h3>
               <div className="flex flex-wrap gap-2">
                 {summary.topKeywords.map((k) => (
-                  <span key={k.word} className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                    {k.word} <span className="opacity-60">({k.count})</span>
+                  <span key={k.word} className="rounded-md border border-line bg-chrome px-2.5 py-1 font-mono text-xs text-ink-secondary">
+                    {k.word} <span className="text-ink-muted">({k.count})</span>
                   </span>
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <h3 className="mb-3 text-sm font-bold">Detected Outline / Headings</h3>
+            <div className="rounded-lg border border-line bg-panel p-5">
+              <h3 className="mb-3 text-sm font-semibold text-ink">Detected Outline / Headings</h3>
               {summary.headings.length ? (
-                <ul className="max-h-56 space-y-1.5 overflow-auto text-xs text-slate-600 dark:text-slate-300">
+                <ul className="max-h-56 space-y-1.5 overflow-auto text-xs text-ink-secondary">
                   {summary.headings.map((h, i) => <li key={i}>{h}</li>)}
                 </ul>
               ) : (
-                <p className="text-xs text-slate-400">No distinct headings detected.</p>
+                <p className="text-xs text-ink-muted">No distinct headings detected.</p>
               )}
             </div>
           </div>
@@ -218,43 +218,43 @@ export const SummaryTool: React.FC<{ onDone: (fileName: string, summary: string)
           <button
             disabled={busy || !isAIConfigured(aiCfg)}
             onClick={runAISummary}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-40"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             {busy ? 'Generating AI Summary...' : `Generate Deep Summary via ${aiCfg.provider}`}
           </button>
           {aiSummaryText && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-lg border border-line bg-panel p-6">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-bold">AI Summary Output</h3>
+                <h3 className="text-sm font-semibold text-ink">AI Summary Output</h3>
                 <button
                   onClick={() => downloadBlob(new Blob([aiSummaryText], { type: 'text/markdown' }), `${stripExtension(file?.name || 'doc')}_ai_summary.md`)}
-                  className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold dark:border-slate-700"
+                  className="inline-flex items-center gap-1 rounded-md border border-line-control bg-chrome px-2.5 py-1 text-xs font-medium text-ink"
                 >
                   <Download className="h-3.5 w-3.5" /> .MD
                 </button>
               </div>
-              <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-800 dark:text-slate-200">{aiSummaryText}</pre>
+              <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-secondary">{aiSummaryText}</pre>
             </div>
           )}
         </div>
       )}
 
       {summary && tab === 'ai-chat' && (
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="space-y-4 rounded-lg border border-line bg-panel p-5">
           <div className="max-h-96 space-y-3 overflow-auto pr-1">
             {chatHistory.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-400">
-                Ask any question about <strong>{file?.name}</strong> — answers cite page numbers!
+              <p className="py-8 text-center text-xs text-ink-muted">
+                Ask any question about <strong className="text-ink">{file?.name}</strong> — answers cite page numbers!
               </p>
             ) : (
               chatHistory.map((m, i) => (
                 <div
                   key={i}
-                  className={`rounded-xl p-3 text-xs leading-relaxed ${
+                  className={`rounded-md border p-3 text-xs leading-relaxed ${
                     m.role === 'user'
-                      ? 'ml-12 bg-indigo-600 text-white'
-                      : 'mr-12 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
+                      ? 'ml-12 border-accent-line bg-accent text-on-accent'
+                      : 'mr-12 border-line bg-chrome text-ink'
                   }`}
                 >
                   <pre className="whitespace-pre-wrap font-sans">{m.content}</pre>
@@ -268,12 +268,12 @@ export const SummaryTool: React.FC<{ onDone: (fileName: string, summary: string)
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && !busy && askQuestion()}
               placeholder="Ask something about this PDF..."
-              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
+              className="flex-1 rounded-md border border-line-control bg-chrome px-4 py-2 text-sm text-ink outline-none focus:border-line-strong"
             />
             <button
               disabled={busy || !question.trim() || !isAIConfigured(aiCfg)}
               onClick={askQuestion}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-5 py-2 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-40"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Ask
@@ -282,7 +282,7 @@ export const SummaryTool: React.FC<{ onDone: (fileName: string, summary: string)
         </div>
       )}
 
-      {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">{error}</p>}
+      {error && <p className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-ink">{error}</p>}
     </div>
   );
 };

@@ -87,17 +87,25 @@ export const CompareTool: React.FC<{ onDone: (fileName: string, summary: string)
       </div>
 
       {bytesA && bytesB && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel p-4">
           <div className="flex gap-2">
             <button
               onClick={() => setMode('text')}
-              className={`rounded-xl px-4 py-2 text-xs font-bold ${mode === 'text' ? 'bg-cyan-700 text-white' : 'border border-slate-200 dark:border-slate-700'}`}
+              className={`rounded-md px-3.5 py-2 text-xs font-medium transition ${
+                mode === 'text'
+                  ? 'bg-accent text-on-accent'
+                  : 'border border-line-control bg-chrome text-ink-secondary hover:bg-hover hover:text-ink'
+              }`}
             >
               Text Only Diff
             </button>
             <button
               onClick={() => setMode('overlay')}
-              className={`rounded-xl px-4 py-2 text-xs font-bold ${mode === 'overlay' ? 'bg-cyan-700 text-white' : 'border border-slate-200 dark:border-slate-700'}`}
+              className={`rounded-md px-3.5 py-2 text-xs font-medium transition ${
+                mode === 'overlay'
+                  ? 'bg-accent text-on-accent'
+                  : 'border border-line-control bg-chrome text-ink-secondary hover:bg-hover hover:text-ink'
+              }`}
             >
               Content Overlay (Visual)
             </button>
@@ -105,7 +113,7 @@ export const CompareTool: React.FC<{ onDone: (fileName: string, summary: string)
           <button
             disabled={busy}
             onClick={() => handleCompare(1)}
-            className="inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-cyan-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-accent px-5 py-2 text-xs font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <GitCompareArrows className="h-4 w-4" />}
             Compare PDFs
@@ -114,26 +122,31 @@ export const CompareTool: React.FC<{ onDone: (fileName: string, summary: string)
       )}
 
       {mode === 'text' && textRes && (
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="space-y-4 rounded-lg border border-line bg-panel p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2 text-xs font-bold">
-              <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">+{textRes.addedWords} added</span>
-              <span className="rounded-full bg-rose-100 px-3 py-1 text-rose-700 dark:bg-rose-950 dark:text-rose-300">-{textRes.removedWords} removed</span>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{textRes.unchangedWords} unchanged</span>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
+              <span className="font-semibold text-accent-ink">+{textRes.addedWords} added</span>
+              <span className="text-ink-muted">·</span>
+              <span className="font-semibold text-danger-ink">-{textRes.removedWords} removed</span>
+              <span className="text-ink-muted">·</span>
+              <span className="text-ink-muted">{textRes.unchangedWords} unchanged</span>
             </div>
             <div className="flex gap-2">
               <input
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder="Filter keyword..."
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                className="rounded-md border border-line-control bg-chrome px-3 py-1.5 text-xs text-ink outline-none focus:border-line-strong"
               />
-              <button onClick={downloadReport} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold hover:border-cyan-500 dark:border-slate-700">
+              <button
+                onClick={downloadReport}
+                className="inline-flex items-center gap-1 rounded-md border border-line-control bg-chrome px-3 py-1.5 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-hover"
+              >
                 <Download className="h-3.5 w-3.5" /> Report
               </button>
             </div>
           </div>
-          <div className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-xs leading-relaxed dark:bg-slate-950">
+          <div className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded-md border border-line bg-chrome p-4 text-xs leading-relaxed text-ink">
             {textRes.changes
               .filter((c) => !keyword || c.value.toLowerCase().includes(keyword.toLowerCase()))
               .map((c, i) => (
@@ -141,9 +154,9 @@ export const CompareTool: React.FC<{ onDone: (fileName: string, summary: string)
                   key={i}
                   className={
                     c.added
-                      ? 'bg-emerald-200/80 text-emerald-950 dark:bg-emerald-900/70 dark:text-emerald-100'
+                      ? 'bg-accent-soft text-accent-ink'
                       : c.removed
-                      ? 'bg-rose-200/80 text-rose-950 line-through dark:bg-rose-900/70 dark:text-rose-100'
+                      ? 'bg-danger-soft text-danger-ink line-through'
                       : ''
                   }
                 >
@@ -155,25 +168,39 @@ export const CompareTool: React.FC<{ onDone: (fileName: string, summary: string)
       )}
 
       {mode === 'overlay' && overlayRes && (
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-semibold">
+        <div className="space-y-4 rounded-lg border border-line bg-panel p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium">
             <div>
-              Visual pixel diff: <span className="text-rose-600">{overlayRes.changedPercent}%</span> changed
-              <span className="ml-3 text-slate-500">(Red = removed in A • Green = added in B)</span>
+              Visual pixel diff: <span className="font-mono font-semibold text-danger-ink">{overlayRes.changedPercent}%</span> changed
+              <span className="ml-3 text-ink-muted">(Red = removed in A · Slate = added in B)</span>
             </div>
             <div className="flex items-center gap-2">
-              <button disabled={overlayPage <= 1} onClick={() => handleCompare(overlayPage - 1)} className="rounded border px-2.5 py-1 disabled:opacity-40">Prev</button>
-              <span>Page {overlayPage} / {Math.max(overlayRes.totalPagesA, overlayRes.totalPagesB)}</span>
-              <button disabled={overlayPage >= Math.max(overlayRes.totalPagesA, overlayRes.totalPagesB)} onClick={() => handleCompare(overlayPage + 1)} className="rounded border px-2.5 py-1 disabled:opacity-40">Next</button>
+              <button
+                disabled={overlayPage <= 1}
+                onClick={() => handleCompare(overlayPage - 1)}
+                className="rounded-md border border-line-control bg-chrome px-2.5 py-1 text-ink disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <span className="tabular-nums text-ink-secondary">
+                Page {overlayPage} / {Math.max(overlayRes.totalPagesA, overlayRes.totalPagesB)}
+              </span>
+              <button
+                disabled={overlayPage >= Math.max(overlayRes.totalPagesA, overlayRes.totalPagesB)}
+                onClick={() => handleCompare(overlayPage + 1)}
+                className="rounded-md border border-line-control bg-chrome px-2.5 py-1 text-ink disabled:opacity-40"
+              >
+                Next
+              </button>
             </div>
           </div>
-          <div className="flex justify-center overflow-auto rounded-xl bg-slate-100 p-4 dark:bg-slate-950">
-            <img src={overlayRes.diffDataUrl} alt="Visual diff overlay" className="max-h-[680px] rounded shadow-lg" />
+          <div className="flex justify-center overflow-auto rounded-md border border-line bg-chrome p-4">
+            <img src={overlayRes.diffDataUrl} alt="Visual diff overlay" className="max-h-[680px] rounded border border-line" />
           </div>
         </div>
       )}
 
-      {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">{error}</p>}
+      {error && <p className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-ink">{error}</p>}
     </div>
   );
 };

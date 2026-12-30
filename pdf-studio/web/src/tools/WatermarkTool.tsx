@@ -177,9 +177,10 @@ export const WatermarkTool: React.FC<{ onDone: (fileName: string, summary: strin
             </div>
 
             <button
+              type="button"
               disabled={busy}
               onClick={apply}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-fuchsia-600 px-6 py-3 text-sm font-bold text-white hover:bg-fuchsia-700 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Stamp className="h-4 w-4" />}
               Apply Watermark & Download
@@ -187,17 +188,19 @@ export const WatermarkTool: React.FC<{ onDone: (fileName: string, summary: strin
           </div>
 
           {/* 9-grid position + live preview */}
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Placement</h3>
+          <div className="space-y-4 rounded-lg border border-line bg-panel p-5">
+            <h3 className="text-xs font-semibold text-ink-secondary">Placement</h3>
             <div className="grid grid-cols-3 gap-2">
               {POSITIONS.map((p) => (
                 <button
                   key={p}
+                  type="button"
+                  aria-label={`Position ${p}`}
                   onClick={() => setPosition(p)}
-                  className={`aspect-square rounded-lg border text-[10px] font-medium transition ${
+                  className={`aspect-square rounded-md border text-[10px] font-medium transition-colors ${
                     position === p
-                      ? 'border-fuchsia-600 bg-fuchsia-600 text-white'
-                      : 'border-slate-200 hover:border-fuchsia-300 dark:border-slate-700'
+                      ? 'border-accent bg-accent text-on-accent'
+                      : 'border-line bg-chrome text-ink-muted hover:border-line-strong'
                   }`}
                 >
                   ●
@@ -205,9 +208,10 @@ export const WatermarkTool: React.FC<{ onDone: (fileName: string, summary: strin
               ))}
             </div>
             <button
+              type="button"
               onClick={() => setPosition('mosaic')}
-              className={`w-full rounded-xl border py-2 text-xs font-bold ${
-                position === 'mosaic' ? 'border-fuchsia-600 bg-fuchsia-600 text-white' : 'border-slate-200 dark:border-slate-700'
+              className={`w-full rounded-md border py-2 text-xs font-medium transition-colors ${
+                position === 'mosaic' ? 'border-accent bg-accent text-on-accent' : 'border-line bg-chrome text-ink-secondary hover:text-ink'
               }`}
             >
               Tiled Mosaic

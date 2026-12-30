@@ -38,24 +38,24 @@ export const StartupView: React.FC<StartupViewProps> = ({ items, onToggle, onRem
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center justify-between border-b border-line px-6 py-3 text-xs text-ink-secondary tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 text-xs text-ink-secondary tabular-nums sm:px-6">
         <div>
           <strong className="text-ink">{enabledCount}</strong> enabled at sign-in
           <span className="mx-1.5" aria-hidden="true">·</span>
           <span>{highImpactCount} high-impact entries</span>
         </div>
-        <span>Toggle entries off to speed up boot without uninstalling</span>
+        <span className="hidden sm:inline">Toggle entries off to speed up boot without uninstalling</span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse text-left text-[13px]">
           <thead className="sticky top-0 z-10 border-b border-line bg-panel/95 text-[11px] font-semibold text-ink-muted backdrop-blur-sm">
             <tr>
-              <th className="py-2.5 pl-6 pr-4">Program</th>
+              <th className="py-2.5 pl-4 pr-3 sm:pl-6 sm:pr-4">Program</th>
               <th className="hidden py-2.5 pr-4 lg:table-cell">Location</th>
-              <th className="py-2.5 pr-4">Impact</th>
-              <th className="py-2.5 pr-4 text-right">Enabled</th>
-              <th className="w-16 py-2.5 pr-6 text-right" />
+              <th className="py-2.5 pr-3 sm:pr-4">Impact</th>
+              <th className="py-2.5 pr-3 text-right sm:pr-4">Enabled</th>
+              <th className="w-12 py-2.5 pr-4 text-right sm:w-16 sm:pr-6" />
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -145,7 +145,7 @@ export const JunkView: React.FC<JunkViewProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-11 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line px-6">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 sm:px-6">
         <div className="text-xs text-ink-secondary tabular-nums">
           <strong className="text-ink">{selectedGroups.length}</strong> selected ·{' '}
           <span className="font-mono">{formatBytes(reclaimable)}</span> reclaimable
@@ -170,7 +170,7 @@ export const JunkView: React.FC<JunkViewProps> = ({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto p-6">
+      <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
         <div className="divide-y divide-line rounded-xl border border-line bg-panel">
           {groups.map((g) => (
             <label
@@ -407,7 +407,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ records, onRestore, on
       ].join(',')
     );
     downloadTextFile(
-      `cleansweep-history-${new Date().toISOString().slice(0, 10)}.csv`,
+      `cull-history-${new Date().toISOString().slice(0, 10)}.csv`,
       [header, ...rows].join('\n'),
       'text/csv'
     );

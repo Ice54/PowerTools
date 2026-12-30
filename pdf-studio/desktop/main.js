@@ -117,8 +117,8 @@ function createWindow() {
   mainWin = new BrowserWindow({
     width: 1360,
     height: 860,
-    minWidth: 920,
-    minHeight: 620,
+    minWidth: 640,
+    minHeight: 520,
     title: 'Folio',
     backgroundColor: '#131416',
     autoHideMenuBar: true,

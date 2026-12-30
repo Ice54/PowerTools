@@ -170,9 +170,10 @@ export const PdfFromTool: React.FC<{
           )}
 
           <button
+            type="button"
             disabled={busy}
             onClick={handleConvert}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-sky-700 disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             {busy
@@ -185,9 +186,9 @@ export const PdfFromTool: React.FC<{
       )}
 
       {markdownOut && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-lg border border-line bg-panel p-4">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Markdown Preview</span>
+            <span className="text-xs font-semibold text-ink-secondary">Markdown Preview</span>
             <button
               onClick={() => {
                 navigator.clipboard.writeText(markdownOut);

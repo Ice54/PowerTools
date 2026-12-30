@@ -119,13 +119,14 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-6">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-        <p className="text-xs text-ink-muted">
+        <p className="text-xs text-ink-secondary">
           Chain multiple PDF actions into one local pipeline. Multiple inputs are merged in order first.
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
+            aria-label="Workflow preset name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="h-8 rounded-md border border-line bg-chrome px-2.5 text-xs text-ink outline-none focus:border-line-strong focus:bg-canvas"
@@ -160,6 +161,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                   {f.name}
                   <button
                     type="button"
+                    aria-label={`Remove ${f.name}`}
                     onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}
                     className="text-ink-muted hover:text-danger-ink"
                   >
@@ -186,6 +188,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                     <div className="flex items-center gap-0.5">
                       <button
                         type="button"
+                        aria-label={`Move ${def.label} up`}
                         onClick={() => move(idx, -1)}
                         className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
                       >
@@ -193,6 +196,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                       </button>
                       <button
                         type="button"
+                        aria-label={`Move ${def.label} down`}
                         onClick={() => move(idx, 1)}
                         className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
                       >
@@ -200,6 +204,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                       </button>
                       <button
                         type="button"
+                        aria-label={`Remove ${def.label} step`}
                         onClick={() => setSteps((p) => p.filter((s) => s.id !== step.id))}
                         className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger-ink"
                       >
@@ -368,7 +373,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
 
         <aside className="space-y-4">
           <div className="rounded-lg border border-line bg-panel p-4">
-            <h3 className="mb-3 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+            <h3 className="mb-3 text-[12px] font-medium text-ink-secondary">
               Add Step
             </h3>
             <div className="space-y-1.5">
@@ -391,7 +396,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
 
           {saved.length > 0 && (
             <div className="rounded-lg border border-line bg-panel p-4">
-              <h3 className="mb-3 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+              <h3 className="mb-3 text-[12px] font-medium text-ink-secondary">
                 Saved Presets
               </h3>
               <div className="space-y-1.5">
@@ -409,12 +414,13 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                       className="truncate text-left font-medium text-ink hover:underline"
                     >
                       {wf.name}{' '}
-                      <span className="font-mono text-[10px] text-ink-muted">
+                      <span className="font-mono text-[10px] tabular-nums text-ink-muted">
                         ({wf.steps.length})
                       </span>
                     </button>
                     <button
                       type="button"
+                      aria-label={`Delete preset ${wf.name}`}
                       onClick={() => {
                         const next = saved.filter((x) => x.id !== wf.id);
                         setSaved(next);

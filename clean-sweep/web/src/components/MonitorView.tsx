@@ -42,23 +42,23 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
       {/* Top capture bar */}
       <form
         onSubmit={handleCapture}
-        className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-3"
+        className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6"
       >
         <p className="text-xs text-ink-muted">
           Snapshot your system before installing an app, then compare later to remove every added file and registry key.
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Label (optional, e.g. Before Figma)"
-            className="h-8 w-56 rounded-md border border-line bg-chrome px-2.5 text-xs text-ink placeholder:text-ink-muted focus:border-line-strong focus:bg-canvas"
+            className="h-8 min-w-0 flex-1 rounded-md border border-line bg-chrome px-2.5 text-xs text-ink placeholder:text-ink-muted focus:border-line-strong focus:bg-canvas sm:w-56 sm:flex-initial"
           />
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
             <Camera className="h-3.5 w-3.5" />
             Take Snapshot
@@ -66,7 +66,7 @@ export const MonitorView: React.FC<MonitorViewProps> = ({
         </div>
       </form>
 
-      <div className="min-h-0 flex-1 overflow-auto p-6 space-y-6">
+      <div className="min-h-0 flex-1 overflow-auto space-y-6 p-4 sm:p-6">
         {/* Saved snapshots */}
         <section>
           <h2 className="mb-2.5 text-xs font-medium text-ink-muted">

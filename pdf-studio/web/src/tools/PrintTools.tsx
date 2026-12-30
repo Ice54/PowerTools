@@ -47,41 +47,41 @@ export const NUpTool: React.FC<{ onDone: (fileName: string, summary: string) => 
         buttonLabel="Choose PDF"
       />
       {file && (
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="space-y-4 rounded-lg border border-line bg-panel p-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label className="text-xs">
-              <span className="mb-1 block font-semibold text-slate-500">Pages per Sheet</span>
-              <select value={pagesPerSheet} onChange={(e) => setPagesPerSheet(Number(e.target.value) as 2 | 4 | 6)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+              <span className="mb-1 block font-medium text-ink-muted">Pages per Sheet</span>
+              <select value={pagesPerSheet} onChange={(e) => setPagesPerSheet(Number(e.target.value) as 2 | 4 | 6)} className="w-full rounded-md border border-line-control bg-chrome px-3 py-2 text-sm text-ink">
                 <option value={2}>2-Up (Side by side)</option>
                 <option value={4}>4-Up (2 × 2 Grid)</option>
                 <option value={6}>6-Up (Handout)</option>
               </select>
             </label>
             <label className="text-xs">
-              <span className="mb-1 block font-semibold text-slate-500">Sheet Orientation</span>
-              <select value={orientation} onChange={(e) => setOrientation(e.target.value as 'portrait' | 'landscape')} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+              <span className="mb-1 block font-medium text-ink-muted">Sheet Orientation</span>
+              <select value={orientation} onChange={(e) => setOrientation(e.target.value as 'portrait' | 'landscape')} className="w-full rounded-md border border-line-control bg-chrome px-3 py-2 text-sm text-ink">
                 <option value="landscape">Landscape</option>
                 <option value="portrait">Portrait</option>
               </select>
             </label>
-            <label className="flex cursor-pointer items-center gap-2 pt-5 text-xs font-medium">
-              <input type="checkbox" checked={drawBorders} onChange={(e) => setDrawBorders(e.target.checked)} className="accent-rose-600" />
+            <label className="flex cursor-pointer items-center gap-2 pt-5 text-xs font-medium text-ink-secondary">
+              <input type="checkbox" checked={drawBorders} onChange={(e) => setDrawBorders(e.target.checked)} className="accent-[var(--accent-solid)]" />
               Draw subtle page borders
             </label>
           </div>
           <button
             disabled={busy}
             onClick={run}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-6 py-3 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LayoutPanelTop className="h-4 w-4" />}
             {busy ? `Building sheet... ${progress}%` : `Create ${pagesPerSheet}-Up PDF`}
           </button>
         </div>
       )}
-      {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">{error}</p>}
+      {error && <p className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-ink">{error}</p>}
       {msg && (
-        <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+        <p className="flex items-center gap-2 rounded-md border border-accent-line bg-accent-soft px-4 py-3 text-sm font-medium text-accent-ink">
           <CheckCircle2 className="h-4 w-4" /> {msg}
         </p>
       )}
@@ -129,15 +129,15 @@ export const GrayscaleTool: React.FC<{ onDone: (fileName: string, summary: strin
         <button
           disabled={busy}
           onClick={run}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-700 px-6 py-3.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Contrast className="h-4 w-4" />}
           {busy ? `Converting... ${progress}%` : 'Convert to Grayscale PDF'}
         </button>
       )}
-      {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">{error}</p>}
+      {error && <p className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-ink">{error}</p>}
       {msg && (
-        <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+        <p className="flex items-center gap-2 rounded-md border border-accent-line bg-accent-soft px-4 py-3 text-sm font-medium text-accent-ink">
           <CheckCircle2 className="h-4 w-4" /> {msg}
         </p>
       )}

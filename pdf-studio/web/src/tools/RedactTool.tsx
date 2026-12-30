@@ -80,10 +80,10 @@ export const RedactTool: React.FC<{ onDone: (fileName: string, summary: string) 
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+      <div className="flex items-start gap-2.5 rounded-lg border border-line bg-chrome p-4 text-xs text-ink-secondary">
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" />
         <span>
-          <strong>True Permanent Redaction:</strong> Redacted pages are rasterized into flat images after painting the censor boxes, so the hidden text underneath cannot be selected, copied, or recovered.
+          <strong className="text-ink">True Permanent Redaction:</strong> Redacted pages are rasterized into flat images after painting the censor boxes, so the hidden text underneath cannot be selected, copied, or recovered.
         </span>
       </div>
 
@@ -96,24 +96,24 @@ export const RedactTool: React.FC<{ onDone: (fileName: string, summary: string) 
 
       {previewUrl && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-3 text-xs font-medium">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel p-3.5">
+            <div className="flex items-center gap-3 text-xs font-medium text-ink-secondary">
               <span>Click & drag boxes over sensitive areas</span>
               <label className="inline-flex items-center gap-1.5">
-                Box Color <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-7 w-9 cursor-pointer rounded border" />
+                Box Color <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-7 w-9 cursor-pointer rounded border border-line-control bg-chrome" />
               </label>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setBoxes((p) => p.filter((b) => b.pageIndex !== currentPage - 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-slate-700"
+                className="inline-flex items-center gap-1 rounded-md border border-danger-line bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger-ink transition hover:bg-danger/15"
               >
                 <Trash2 className="h-3.5 w-3.5" /> Clear page
               </button>
               <button
                 disabled={busy || !boxes.length}
                 onClick={handleApply}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-5 py-2 text-xs font-bold text-white hover:bg-black disabled:opacity-40 dark:bg-rose-600 dark:hover:bg-rose-700"
+                className="inline-flex items-center gap-1.5 rounded-md bg-danger px-4 py-2 text-xs font-semibold text-on-danger transition hover:bg-danger-hover disabled:opacity-40"
               >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <EyeOff className="h-3.5 w-3.5" />}
                 {busy ? `Burning... ${progress}%` : `Burn ${boxes.length} Redaction(s)`}
@@ -176,9 +176,9 @@ export const RedactTool: React.FC<{ onDone: (fileName: string, summary: string) 
         </div>
       )}
 
-      {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">{error}</p>}
+      {error && <p className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-ink">{error}</p>}
       {msg && (
-        <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+        <p className="flex items-center gap-2 rounded-md border border-accent-line bg-accent-soft px-4 py-3 text-sm font-medium text-accent-ink">
           <CheckCircle2 className="h-4 w-4" /> {msg}
         </p>
       )}

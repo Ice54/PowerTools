@@ -46,15 +46,15 @@ export const LeftoversView: React.FC<LeftoversViewProps> = ({
   );
 
   const renderIcon = (kind: LeftoverKind) => {
-    if (kind === 'registry') return <KeyRound className="h-4 w-4 text-amber-500" />;
-    if (kind === 'folder' || kind === 'cache') return <Folder className="h-4 w-4 text-blue-500" />;
+    if (kind === 'registry') return <KeyRound className="h-4 w-4 text-accent-ink" />;
+    if (kind === 'folder' || kind === 'cache') return <Folder className="h-4 w-4 text-ink-secondary" />;
     return <FileText className="h-4 w-4 text-ink-muted" />;
   };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-3">
-        <div className="flex items-center gap-1 rounded-lg bg-hover p-0.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-hover p-0.5 text-xs">
           {(
             [
               { id: 'all', label: 'All' },
@@ -107,7 +107,7 @@ export const LeftoversView: React.FC<LeftoversViewProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-chrome px-6 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-chrome px-4 py-2.5 text-xs sm:px-6">
         <div className="text-ink-secondary tabular-nums">
           {selected.length} of {items.length} orphaned items selected
           <span className="mx-1.5" aria-hidden="true">·</span>
