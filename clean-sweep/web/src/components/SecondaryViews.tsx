@@ -3,6 +3,7 @@ import {
   Check,
   Crosshair,
   Download,
+  ExternalLink,
   FolderOpen,
   History,
   RefreshCw,
@@ -144,19 +145,17 @@ export const JunkView: React.FC<JunkViewProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-3">
+      <div className="flex h-11 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line px-6">
         <div className="text-xs text-ink-secondary tabular-nums">
-          Selected categories:{' '}
-          <strong className="font-mono text-ink">
-            {formatBytes(reclaimable)}
-          </strong>{' '}
-          ready to clear
+          <strong className="text-ink">{selectedGroups.length}</strong> selected ·{' '}
+          <span className="font-mono">{formatBytes(reclaimable)}</span> reclaimable
         </div>
+
         <div className="flex items-center gap-2">
           <button
             disabled={scanning}
             onClick={onRescan}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-hover disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-medium text-ink-secondary hover:bg-hover disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${scanning ? 'animate-spin' : ''}`} />
             Rescan
@@ -164,10 +163,9 @@ export const JunkView: React.FC<JunkViewProps> = ({
           <button
             disabled={selectedGroups.length === 0}
             onClick={onClean}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-danger px-3.5 py-1.5 text-xs font-semibold text-on-danger hover:bg-danger-hover disabled:opacity-40"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-danger px-3 text-xs font-medium text-on-danger hover:bg-danger-hover disabled:opacity-40"
           >
-            <Trash2 className="h-3.5 w-3.5" />
-            Clean Selected ({formatBytes(reclaimable)})
+            Clean ({formatBytes(reclaimable)})
           </button>
         </div>
       </div>
@@ -188,7 +186,7 @@ export const JunkView: React.FC<JunkViewProps> = ({
                   className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                     g.selected
                       ? 'border-accent bg-accent text-on-accent'
-                      : 'border-line-control bg-panel '
+                      : 'border-line-control bg-panel'
                   }`}
                 >
                   {g.selected && <Check className="h-3 w-3 stroke-[3]" />}
@@ -196,9 +194,7 @@ export const JunkView: React.FC<JunkViewProps> = ({
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-ink">{g.name}</div>
                   {g.description && (
-                    <div className="mt-0.5 text-xs text-ink-muted">
-                      {g.description}
-                    </div>
+                    <div className="mt-0.5 text-xs text-ink-muted">{g.description}</div>
                   )}
                   <div className="mt-1 truncate font-mono text-[11px] text-ink-muted">
                     {g.path}
@@ -229,6 +225,7 @@ interface HunterViewProps {
   onForceRemoveApp: (app: InstalledApp) => void;
   onOpenLocation: (path: string) => void;
   onPickFile: () => void;
+  onFloatCrosshair: () => void;
 }
 
 export const HunterView: React.FC<HunterViewProps> = ({
@@ -239,11 +236,20 @@ export const HunterView: React.FC<HunterViewProps> = ({
   onForceRemoveApp,
   onOpenLocation,
   onPickFile,
+  onFloatCrosshair,
 }) => {
   const [selectedPid, setSelectedPid] = useState<number | null>(processes[0]?.pid ?? null);
   const selectedProc = processes.find((p) => p.pid === selectedPid) ?? null;
-  const linkedApp = selectedProc?.appId
-    ? apps.find((a) => a.id === selectedProc.appId) ?? null
+  const linkedApp = selectedProc
+    ? (selectedProc.appId
+        ? apps.find((a) => a.id === selectedProc.appId)
+        : selectedProc.path
+          ? apps.find(
+              (a) =>
+                a.installPath &&
+                selectedProc.path!.toLowerCase().startsWith(a.installPath.toLowerCase())
+            )
+          : undefined) ?? null
     : null;
 
   return (
@@ -252,8 +258,18 @@ export const HunterView: React.FC<HunterViewProps> = ({
         {/* Drop / Target Panel */}
         <div className="flex flex-col justify-between rounded-xl border border-line bg-panel p-6 lg:col-span-5">
           <div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
-              <Crosshair className="h-6 w-6" />
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
+                <Crosshair className="h-5 w-5" />
+              </div>
+              <button
+                type="button"
+                onClick={onFloatCrosshair}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-control px-2.5 text-xs font-medium text-ink transition-colors hover:bg-hover"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Float Crosshair
+              </button>
             </div>
             <h2 className="mt-4 text-base font-semibold text-ink">
               Hunter Mode
@@ -270,10 +286,12 @@ export const HunterView: React.FC<HunterViewProps> = ({
             >
               <Upload className="h-5 w-5 text-ink-muted" />
               <span className="text-xs font-medium text-ink">
-                {isDesktop ? 'Choose executable or folder to inspect' : 'Simulate picking a target executable'}
+                Choose executable or folder to inspect
               </span>
               <span className="text-[11px] text-ink-muted">
-                Supports .exe, .lnk, .app, and install folders
+                {isDesktop
+                  ? 'Supports .exe, .lnk, .app, and install folders'
+                  : 'Native file picking requires the desktop app'}
               </span>
             </button>
 

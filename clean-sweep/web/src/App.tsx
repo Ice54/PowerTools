@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   Crosshair,
   FolderSearch,
   History,
@@ -10,17 +11,21 @@ import {
   Settings,
   Sparkles,
   Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
 import {
   AppSettings,
   BatchPreset,
   HistoryRecord,
   InstalledApp,
+  InstallSnapshot,
   JunkGroup,
   LeftoverItem,
   NavSection,
   RunningProcess,
   ScanDepth,
+  SnapshotDiffResult,
   StartupItem,
 } from './types';
 import {
@@ -29,6 +34,7 @@ import {
   INITIAL_JUNK_GROUPS,
   INITIAL_ORPHAN_LEFTOVERS,
   INITIAL_PROCESSES,
+  INITIAL_SNAPSHOTS,
   INITIAL_STARTUP_ITEMS,
   formatBytes,
 } from './data';
@@ -36,6 +42,7 @@ import { AppsView } from './components/AppsView';
 import { BatchWizard } from './components/BatchWizard';
 import { QueueView } from './components/QueueView';
 import { LeftoversView } from './components/LeftoversView';
+import { MonitorView } from './components/MonitorView';
 import {
   HistoryView,
   HunterView,
@@ -116,7 +123,17 @@ export default function App() {
   const [section, setSection] = useState<NavSection>(() => {
     if (!settings.restoreLastSession) return 'apps';
     const saved = localStorage.getItem(STORAGE_LAST_SECTION) as NavSection | null;
-    const valid: NavSection[] = ['apps', 'queue', 'leftovers', 'startup', 'junk', 'hunter', 'history', 'settings'];
+    const valid: NavSection[] = [
+      'apps',
+      'queue',
+      'leftovers',
+      'monitor',
+      'startup',
+      'junk',
+      'hunter',
+      'history',
+      'settings',
+    ];
     return saved && valid.includes(saved) ? saved : 'apps';
   });
   const [searchQuery, setSearchQuery] = useState('');
@@ -134,11 +151,24 @@ export default function App() {
   const [junkGroups, setJunkGroups] = useState<JunkGroup[]>(
     isDesktop ? [] : INITIAL_JUNK_GROUPS
   );
+  const [snapshots, setSnapshots] = useState<InstallSnapshot[]>(() => {
+    if (isDesktop) return [];
+    try {
+      const raw = localStorage.getItem('cleansweep_snapshots_v1');
+      return raw ? (JSON.parse(raw) as InstallSnapshot[]) : INITIAL_SNAPSHOTS;
+    } catch {
+      return INITIAL_SNAPSHOTS;
+    }
+  });
+  const [diffResult, setDiffResult] = useState<SnapshotDiffResult | null>(null);
+  const [monitorBusy, setMonitorBusy] = useState(false);
   const [processes, setProcesses] = useState<RunningProcess[]>(
     isDesktop ? [] : INITIAL_PROCESSES
   );
   const [scanningLeftovers, setScanningLeftovers] = useState(false);
   const [scanningJunk, setScanningJunk] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [floatingCrosshairPreview, setFloatingCrosshairPreview] = useState(false);
 
   const [presets, setPresets] = useState<BatchPreset[]>(() => {
     try {
@@ -164,6 +194,7 @@ export default function App() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const dragDepthRef = useRef(0);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
@@ -223,21 +254,29 @@ export default function App() {
     localStorage.setItem(STORAGE_PRESETS, JSON.stringify(presets));
   }, [presets]);
 
+  useEffect(() => {
+    if (!isDesktop) {
+      localStorage.setItem('cleansweep_snapshots_v1', JSON.stringify(snapshots));
+    }
+  }, [snapshots, isDesktop]);
+
   const loadDesktopData = useCallback(async () => {
     const api = window.cleanSweepAPI;
     if (!api) return;
     setLoadingApps(true);
     try {
-      const [appRes, suRes, junkRes, procRes] = await Promise.all([
+      const [appRes, suRes, junkRes, procRes, snapRes] = await Promise.all([
         api.listInstalledApps(),
         api.listStartupItems(),
         api.scanJunk(),
         api.listRunningProcesses(),
+        api.listSnapshots(),
       ]);
       if (Array.isArray(appRes)) setApps(appRes);
       if (Array.isArray(suRes)) setStartupItems(suRes);
       if (Array.isArray(junkRes)) setJunkGroups(junkRes);
       if (Array.isArray(procRes)) setProcesses(procRes);
+      if (Array.isArray(snapRes)) setSnapshots(snapRes);
     } finally {
       setLoadingApps(false);
     }
@@ -247,11 +286,111 @@ export default function App() {
     if (isDesktop) loadDesktopData();
   }, [isDesktop, loadDesktopData]);
 
+  const openTargetPathInWizard = useCallback(
+    (rawPath: string) => {
+      const trimmed = rawPath.trim().replace(/[\\/]+$/, '');
+      if (!trimmed) return;
+      const lower = trimmed.toLowerCase();
+      const base = trimmed.split(/[\\/]/).pop() || trimmed;
+      const cleanName = base.replace(/\.(exe|app|lnk|desktop|msi|dmg)$/i, '') || base;
+
+      const matched = apps.find((a) => {
+        const inst = a.installPath?.trim().replace(/[\\/]+$/, '').toLowerCase();
+        if (inst && (lower.includes(inst) || inst.includes(lower))) return true;
+        return a.name.toLowerCase() === cleanName.toLowerCase();
+      });
+
+      if (matched) {
+        setWizard({ apps: [matched], depth: 'advanced', forceRemove: true });
+        return;
+      }
+
+      const synthetic: InstalledApp = {
+        id: `dropped-${Date.now()}`,
+        name: cleanName,
+        publisher: 'Dropped target',
+        version: '—',
+        sizeBytes: 0,
+        installDate: new Date().toISOString().slice(0, 10),
+        lastUsedDaysAgo: -1,
+        installPath: trimmed,
+        uninstallCommand: '',
+        quietUninstallCommand: '',
+        source: 'win32',
+        category: 'desktop',
+        isSystem: false,
+        estimatedLeftovers: 0,
+      };
+      setWizard({ apps: [synthetic], depth: 'advanced', forceRemove: true });
+    },
+    [apps]
+  );
+
+  // Global drag-and-drop onto the window to inspect & uninstall any app/folder/executable
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) =>
+      Boolean(e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files'));
+
+    const onDragEnter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current += 1;
+      setDragActive(true);
+    };
+
+    const onDragOver = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    };
+
+    const onDragLeave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) setDragActive(false);
+    };
+
+    const onDrop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current = 0;
+      setDragActive(false);
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      const targetPath = window.cleanSweepAPI?.getPathForFile?.(file) || file.name;
+      openTargetPathInWizard(targetPath);
+    };
+
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [openTargetPathInWizard]);
+
+  // Listen for target paths sent from the floating desktop Hunter crosshair window
+  useEffect(() => {
+    const unsubscribe = window.cleanSweepAPI?.onHunterPicked?.((filePath) => {
+      if (filePath) openTargetPathInWizard(filePath);
+    });
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, [openTargetPathInWizard]);
+
   const handleResetDemo = useCallback(() => {
     setApps(INITIAL_APPS);
     setLeftovers(INITIAL_ORPHAN_LEFTOVERS);
     setStartupItems(INITIAL_STARTUP_ITEMS);
     setJunkGroups(INITIAL_JUNK_GROUPS);
+    setSnapshots(INITIAL_SNAPSHOTS);
+    setDiffResult(null);
     setProcesses(INITIAL_PROCESSES);
     setSelectedIds(new Set());
     setQueuedOrder([]);
@@ -264,6 +403,7 @@ export default function App() {
       'apps',
       'queue',
       'leftovers',
+      'monitor',
       'startup',
       'junk',
       'hunter',
@@ -322,7 +462,7 @@ export default function App() {
         return;
       }
 
-      if ((e.metaKey || e.ctrlKey) && /^[1-8]$/.test(e.key)) {
+      if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key)) {
         e.preventDefault();
         setSection(navOrder[Number(e.key) - 1]);
       }
@@ -505,43 +645,67 @@ export default function App() {
   const handleRescanLeftovers = async () => {
     setScanningLeftovers(true);
     if (window.cleanSweepAPI) {
-      const res = await window.cleanSweepAPI.scanLeftovers({ apps, depth: scanDepth });
+      const res = await window.cleanSweepAPI.scanLeftovers({
+        apps,
+        depth: scanDepth,
+        orphansOnly: true,
+      });
       if (Array.isArray(res)) setLeftovers(res);
+      else showToast(res?.error || 'Could not scan leftovers');
     } else {
       await new Promise((r) => setTimeout(r, 400));
       setLeftovers(INITIAL_ORPHAN_LEFTOVERS);
     }
     setScanningLeftovers(false);
-    showToast('Leftovers updated');
+    showToast('Orphaned leftovers updated');
   };
 
-  const handleToggleStartup = async (id: string) => {
+  const applyStartupToggle = async (target: StartupItem, desiredEnabled: boolean) => {
+    const prevEnabled = target.enabled;
+    const prevLocation = target.location;
+    setStartupItems((prev) =>
+      prev.map((s) => (s.id === target.id ? { ...s, enabled: desiredEnabled } : s))
+    );
+    let nextLocation = prevLocation;
+    if (window.cleanSweepAPI) {
+      const res = await window.cleanSweepAPI.toggleStartupItem({
+        item: target,
+        enabled: desiredEnabled,
+      });
+      if (!res?.ok) {
+        setStartupItems((prev) =>
+          prev.map((s) =>
+            s.id === target.id ? { ...s, enabled: prevEnabled, location: prevLocation } : s
+          )
+        );
+        showToast(res?.error || `Could not update ${target.name}`);
+        return;
+      }
+      if (res.location) {
+        nextLocation = res.location;
+        setStartupItems((prev) =>
+          prev.map((s) => (s.id === target.id ? { ...s, location: nextLocation } : s))
+        );
+      }
+    }
+    const updatedTarget: StartupItem = { ...target, enabled: desiredEnabled, location: nextLocation };
+    const undoAction = {
+      label: `Toggle ${target.name}`,
+      restore: () => {
+        applyStartupToggle(updatedTarget, prevEnabled);
+      },
+    };
+    if (settings.notificationsEnabled && settings.notifyStartupChange) {
+      showToast(`${target.name} ${desiredEnabled ? 'enabled' : 'disabled'}`, undoAction);
+    } else {
+      setUndoEntry(undoAction);
+    }
+  };
+
+  const handleToggleStartup = (id: string) => {
     const target = startupItems.find((s) => s.id === id);
     if (!target) return;
-    const nextEnabled = !target.enabled;
-    setStartupItems((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, enabled: nextEnabled } : s))
-    );
-    if (window.cleanSweepAPI) {
-      await window.cleanSweepAPI.toggleStartupItem({ item: target, enabled: nextEnabled });
-    }
-    if (settings.notificationsEnabled && settings.notifyStartupChange) {
-      showToast(`${target.name} ${nextEnabled ? 'enabled' : 'disabled'}`, {
-        label: `Toggle ${target.name}`,
-        restore: () =>
-          setStartupItems((prev) =>
-            prev.map((s) => (s.id === id ? { ...s, enabled: !nextEnabled } : s))
-          ),
-      });
-    } else {
-      setUndoEntry({
-        label: `Toggle ${target.name}`,
-        restore: () =>
-          setStartupItems((prev) =>
-            prev.map((s) => (s.id === id ? { ...s, enabled: !nextEnabled } : s))
-          ),
-      });
-    }
+    applyStartupToggle(target, !target.enabled);
   };
 
   const handleRemoveStartup = (id: string) => {
@@ -607,6 +771,163 @@ export default function App() {
     showToast('Junk scan updated');
   };
 
+  const handleTakeSnapshot = async (name: string) => {
+    setMonitorBusy(true);
+    try {
+      if (window.cleanSweepAPI) {
+        const res = await window.cleanSweepAPI.takeSnapshot(name || undefined);
+        if ('error' in res) {
+          showToast(res.error);
+          return;
+        }
+        setSnapshots((prev) => [res, ...prev]);
+        showToast(`Snapshot "${res.name}" saved`);
+      } else {
+        await new Promise((r) => setTimeout(r, 250));
+        const snap: InstallSnapshot = {
+          id: `snap-${Date.now()}`,
+          name: name || `Snapshot ${snapshots.length + 1}`,
+          createdAt: Date.now(),
+          entryCount: 418 + Math.floor(Math.random() * 40),
+          registryCount: 128 + Math.floor(Math.random() * 20),
+        };
+        setSnapshots((prev) => [snap, ...prev]);
+        showToast(`Snapshot "${snap.name}" saved`);
+      }
+    } finally {
+      setMonitorBusy(false);
+    }
+  };
+
+  const handleCompareSnapshot = async (id: string) => {
+    const snap = snapshots.find((s) => s.id === id);
+    if (!snap) return;
+    setMonitorBusy(true);
+    try {
+      if (window.cleanSweepAPI) {
+        const res = await window.cleanSweepAPI.diffSnapshot(id);
+        if ('error' in res) {
+          showToast(res.error);
+          return;
+        }
+        setDiffResult(res);
+      } else {
+        await new Promise((r) => setTimeout(r, 300));
+        setDiffResult({
+          snapshotId: snap.id,
+          snapshotName: snap.name,
+          comparedAt: Date.now(),
+          added: [
+            {
+              id: `diff-folder-${id}`,
+              appId: 'monitor',
+              appName: 'SampleInstaller',
+              path: 'C:\\Users\\User\\AppData\\Local\\SampleInstaller',
+              kind: 'folder',
+              sizeBytes: 42 * 1024 * 1024,
+              risk: 'safe',
+              selected: true,
+            },
+            {
+              id: `diff-cache-${id}`,
+              appId: 'monitor',
+              appName: 'SampleInstaller',
+              path: 'C:\\ProgramData\\SampleInstaller\\Cache',
+              kind: 'cache',
+              sizeBytes: 18 * 1024 * 1024,
+              risk: 'safe',
+              selected: true,
+            },
+            {
+              id: `diff-reg-${id}`,
+              appId: 'monitor',
+              appName: 'SampleInstaller',
+              path: 'HKCU\\Software\\SampleInstaller',
+              kind: 'registry',
+              sizeBytes: 0,
+              risk: 'moderate',
+              selected: false,
+            },
+          ],
+        });
+      }
+    } finally {
+      setMonitorBusy(false);
+    }
+  };
+
+  const handleDeleteSnapshot = async (id: string) => {
+    if (window.cleanSweepAPI) {
+      await window.cleanSweepAPI.deleteSnapshot(id);
+    }
+    setSnapshots((prev) => prev.filter((s) => s.id !== id));
+    setDiffResult((prev) => (prev?.snapshotId === id ? null : prev));
+    showToast('Snapshot deleted');
+  };
+
+  const handleToggleDiffItem = (id: string) => {
+    setDiffResult((prev) =>
+      prev
+        ? {
+            ...prev,
+            added: prev.added.map((item) =>
+              item.id === id ? { ...item, selected: !item.selected } : item
+            ),
+          }
+        : null
+    );
+  };
+
+  const executeCleanDiffItems = async (permanent: boolean) => {
+    if (!diffResult) return;
+    const chosen = diffResult.added.filter((i) => i.selected);
+    if (!chosen.length) return;
+    if (window.cleanSweepAPI) {
+      await window.cleanSweepAPI.deleteLeftovers({ items: chosen, permanent });
+    }
+    const chosenIds = new Set(chosen.map((i) => i.id));
+    const freed = chosen.reduce((s, c) => s + c.sizeBytes, 0);
+    setDiffResult((prev) =>
+      prev ? { ...prev, added: prev.added.filter((i) => !chosenIds.has(i.id)) } : null
+    );
+    setHistory((prev) => [
+      {
+        id: `hist-${Date.now()}`,
+        timestamp: Date.now(),
+        action: 'leftover-clean',
+        title: `Cleaned ${chosen.length} monitored changes`,
+        appsRemoved: [],
+        leftoversRemoved: chosen.length,
+        freedBytes: freed,
+        mode: permanent ? 'permanent' : 'trash',
+        depth: 'advanced',
+      },
+      ...prev,
+    ]);
+    showToast(`Cleaned ${chosen.length} item${chosen.length === 1 ? '' : 's'} (${formatBytes(freed)})`);
+  };
+
+  const handleCleanDiffItems = (permanent: boolean) => {
+    if (!diffResult) return;
+    const chosen = diffResult.added.filter((i) => i.selected);
+    if (!chosen.length) return;
+    if (permanent) {
+      setConfirmState({
+        title: `Delete ${chosen.length} tracked changes permanently?`,
+        description: 'These items will bypass Trash and cannot be recovered.',
+        confirmLabel: 'Delete permanently',
+        danger: true,
+        onCancel: () => setConfirmState(null),
+        onConfirm: () => {
+          setConfirmState(null);
+          executeCleanDiffItems(true);
+        },
+      });
+      return;
+    }
+    executeCleanDiffItems(false);
+  };
+
   const handleKillProcess = async (proc: RunningProcess) => {
     if (window.cleanSweepAPI) {
       const res = await window.cleanSweepAPI.killProcess(proc.pid);
@@ -622,16 +943,19 @@ export default function App() {
   const handlePickTargetFile = async () => {
     if (window.cleanSweepAPI) {
       const picked = await window.cleanSweepAPI.pickTargetFile();
-      if (picked) {
-        const matched = apps.find(
-          (a) => a.installPath && picked.toLowerCase().includes(a.installPath.toLowerCase())
-        );
-        if (matched) setWizard({ apps: [matched], depth: 'advanced', forceRemove: true });
-        else showToast(`Selected ${picked}`);
-      }
+      if (picked) openTargetPathInWizard(picked);
     } else {
       const candidate = apps.find((a) => a.id === 'mcafee-webadvisor') || apps[0];
       if (candidate) setWizard({ apps: [candidate], depth: 'advanced', forceRemove: true });
+    }
+  };
+
+  const handleFloatCrosshair = async () => {
+    if (window.cleanSweepAPI?.launchHunterOverlay) {
+      await window.cleanSweepAPI.launchHunterOverlay();
+      showToast('Floating crosshair opened');
+    } else {
+      setFloatingCrosshairPreview((v) => !v);
     }
   };
 
@@ -662,6 +986,7 @@ export default function App() {
   ];
 
   const toolsNav: { id: NavSection; label: string; icon: React.ReactNode }[] = [
+    { id: 'monitor', label: 'Monitor', icon: <Camera className="h-3.5 w-3.5" /> },
     { id: 'startup', label: 'Startup', icon: <Power className="h-3.5 w-3.5" /> },
     { id: 'junk', label: 'Junk', icon: <Sparkles className="h-3.5 w-3.5" /> },
     { id: 'hunter', label: 'Hunter', icon: <Crosshair className="h-3.5 w-3.5" /> },
@@ -672,6 +997,7 @@ export default function App() {
     apps: 'Applications',
     queue: 'Queue',
     leftovers: 'Leftovers',
+    monitor: 'Install Monitor',
     startup: 'Startup',
     junk: 'Junk Cleaner',
     hunter: 'Hunter',
@@ -913,6 +1239,19 @@ export default function App() {
             />
           )}
 
+          {section === 'monitor' && (
+            <MonitorView
+              snapshots={snapshots}
+              diffResult={diffResult}
+              busy={monitorBusy}
+              onTakeSnapshot={handleTakeSnapshot}
+              onCompareSnapshot={handleCompareSnapshot}
+              onDeleteSnapshot={handleDeleteSnapshot}
+              onToggleDiffItem={handleToggleDiffItem}
+              onCleanDiffItems={handleCleanDiffItems}
+            />
+          )}
+
           {section === 'startup' && (
             <StartupView
               items={startupItems}
@@ -946,6 +1285,7 @@ export default function App() {
               }
               onOpenLocation={handleOpenPath}
               onPickFile={handlePickTargetFile}
+              onFloatCrosshair={handleFloatCrosshair}
             />
           )}
 
@@ -989,6 +1329,45 @@ export default function App() {
       )}
 
       {confirmState && <ConfirmDialog {...confirmState} />}
+
+      {dragActive && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 backdrop-blur-sm"
+        >
+          <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-accent bg-panel px-10 py-8 text-center shadow-2xl">
+            <Upload className="h-7 w-7 text-accent-ink" />
+            <p className="text-sm font-semibold text-ink">
+              Drop app, executable, or folder to inspect &amp; uninstall
+            </p>
+            <p className="text-xs text-ink-muted">
+              Matches installed programs or scans the dropped location for removal
+            </p>
+          </div>
+        </div>
+      )}
+
+      {floatingCrosshairPreview && !isDesktop && (
+        <div className="fixed right-6 top-16 z-40 flex items-center gap-2 rounded-full border border-line-control bg-elevated px-3 py-1.5 shadow-xl">
+          <Crosshair className="h-3.5 w-3.5 text-accent-ink" />
+          <span className="text-xs font-medium text-ink">Hunter</span>
+          <button
+            type="button"
+            onClick={handlePickTargetFile}
+            className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-medium text-on-accent hover:bg-accent-hover"
+          >
+            Pick App
+          </button>
+          <button
+            type="button"
+            onClick={() => setFloatingCrosshairPreview(false)}
+            aria-label="Close floating crosshair"
+            className="flex h-5 w-5 items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-ink"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
 
       {toast && (
         <div

@@ -4,6 +4,7 @@ export type NavSection =
   | 'leftovers'
   | 'startup'
   | 'junk'
+  | 'monitor'
   | 'hunter'
   | 'history'
   | 'settings';
@@ -47,6 +48,8 @@ export type RiskLevel = 'safe' | 'moderate' | 'advanced';
 
 export type AppSource = 'win32' | 'store' | 'macos' | 'linux';
 
+export type PackageManager = 'appx' | 'winget' | 'brew' | 'flatpak';
+
 export type AppCategory = 'desktop' | 'browser' | 'media' | 'utility' | 'gaming' | 'dev' | 'bloatware';
 
 export interface InstalledApp {
@@ -61,6 +64,8 @@ export interface InstalledApp {
   uninstallCommand: string;
   quietUninstallCommand: string;
   source: AppSource;
+  packageManager?: PackageManager;
+  packageId?: string;
   category: AppCategory;
   isSystem: boolean;
   estimatedLeftovers: number;
@@ -99,6 +104,21 @@ export interface JunkGroup {
   sizeBytes: number;
   fileCount: number;
   selected: boolean;
+}
+
+export interface InstallSnapshot {
+  id: string;
+  name: string;
+  createdAt: number;
+  entryCount: number;
+  registryCount: number;
+}
+
+export interface SnapshotDiffResult {
+  snapshotId: string;
+  snapshotName: string;
+  comparedAt: number;
+  added: LeftoverItem[];
 }
 
 export interface RunningProcess {
@@ -142,6 +162,7 @@ export interface CleanSweepBridge {
   isDesktop: boolean;
   platform: string;
   version: string;
+  getPathForFile?: (file: File) => string;
   listInstalledApps: () => Promise<InstalledApp[] | { error: string }>;
   uninstallApp: (payload: {
     app: InstalledApp;
@@ -151,6 +172,7 @@ export interface CleanSweepBridge {
   scanLeftovers: (payload: {
     apps: InstalledApp[];
     depth: ScanDepth;
+    orphansOnly?: boolean;
   }) => Promise<LeftoverItem[] | { error: string }>;
   deleteLeftovers: (payload: {
     items: LeftoverItem[];
@@ -160,7 +182,7 @@ export interface CleanSweepBridge {
   toggleStartupItem: (payload: {
     item: StartupItem;
     enabled: boolean;
-  }) => Promise<{ ok: boolean; id?: string; enabled: boolean }>;
+  }) => Promise<{ ok: boolean; id?: string; enabled: boolean; location?: string; error?: string }>;
   scanJunk: () => Promise<JunkGroup[]>;
   cleanJunk: (paths: string[]) => Promise<{ ok: boolean; cleaned: number }>;
   listRunningProcesses: () => Promise<RunningProcess[]>;
@@ -171,6 +193,13 @@ export interface CleanSweepBridge {
     defaultName: string;
     content: string;
   }) => Promise<{ ok: boolean; filePath?: string }>;
+  takeSnapshot: (name?: string) => Promise<InstallSnapshot | { error: string }>;
+  listSnapshots: () => Promise<InstallSnapshot[]>;
+  diffSnapshot: (id: string) => Promise<SnapshotDiffResult | { error: string }>;
+  deleteSnapshot: (id: string) => Promise<{ ok: boolean }>;
+  launchHunterOverlay: () => Promise<{ ok: boolean }>;
+  closeHunterOverlay: () => Promise<{ ok: boolean }>;
+  onHunterPicked: (callback: (filePath: string) => void) => () => void;
 }
 
 declare global {

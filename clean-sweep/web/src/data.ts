@@ -1,5 +1,6 @@
 import {
   InstalledApp,
+  InstallSnapshot,
   JunkGroup,
   LeftoverItem,
   RunningProcess,
@@ -24,7 +25,8 @@ export function formatDate(iso: string): string {
 }
 
 export function formatLastUsed(days: number): string {
-  if (days <= 0) return 'Today';
+  if (days < 0) return '—';
+  if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
   if (days < 30) return `${days}d ago`;
   const months = Math.floor(days / 30);
@@ -656,3 +658,14 @@ export function generateLeftoversForApps(apps: InstalledApp[], depth: ScanDepth)
   }
   return out;
 }
+
+export const INITIAL_SNAPSHOTS: InstallSnapshot[] = [
+  {
+    id: 'snap-baseline',
+    name: 'Before Creative Suite',
+    createdAt: Date.now() - 1000 * 60 * 60 * 48,
+    entryCount: 412,
+    registryCount: 128,
+  },
+];
+

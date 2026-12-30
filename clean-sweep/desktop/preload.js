@@ -1,9 +1,16 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('cleanSweepAPI', {
   isDesktop: true,
   platform: process.platform,
   version: '1.0.0',
+  getPathForFile: (file) => {
+    try {
+      return webUtils && webUtils.getPathForFile ? webUtils.getPathForFile(file) : file.path || '';
+    } catch {
+      return file.path || '';
+    }
+  },
   listInstalledApps: () => ipcRenderer.invoke('cs:list-apps'),
   uninstallApp: (payload) => ipcRenderer.invoke('cs:uninstall-app', payload),
   scanLeftovers: (payload) => ipcRenderer.invoke('cs:scan-leftovers', payload),
@@ -17,4 +24,17 @@ contextBridge.exposeInMainWorld('cleanSweepAPI', {
   openPath: (targetPath) => ipcRenderer.invoke('cs:open-path', targetPath),
   pickTargetFile: () => ipcRenderer.invoke('cs:pick-file'),
   exportReport: (payload) => ipcRenderer.invoke('cs:export-report', payload),
+  // Install Monitor (Snapshots)
+  takeSnapshot: (name) => ipcRenderer.invoke('cs:take-snapshot', { name }),
+  listSnapshots: () => ipcRenderer.invoke('cs:list-snapshots'),
+  diffSnapshot: (id) => ipcRenderer.invoke('cs:diff-snapshot', { id }),
+  deleteSnapshot: (id) => ipcRenderer.invoke('cs:delete-snapshot', { id }),
+  // Floating Hunter Crosshair Overlay
+  launchHunterOverlay: () => ipcRenderer.invoke('cs:launch-hunter-overlay'),
+  closeHunterOverlay: () => ipcRenderer.invoke('cs:close-hunter-overlay'),
+  onHunterPicked: (callback) => {
+    const handler = (_event, filePath) => callback(filePath);
+    ipcRenderer.on('cs:hunter-picked', handler);
+    return () => ipcRenderer.removeListener('cs:hunter-picked', handler);
+  },
 });

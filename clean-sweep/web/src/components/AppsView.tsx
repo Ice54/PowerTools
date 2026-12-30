@@ -19,7 +19,7 @@ import { InstalledApp, ScanDepth } from '../types';
 import { formatBytes, formatDate, formatLastUsed, getAppInitials } from '../data';
 import { ContextMenu, ContextMenuAction } from './DesktopChrome';
 
-type FilterTab = 'all' | 'large' | 'unused' | 'bloatware';
+type FilterTab = 'all' | 'large' | 'unused' | 'bloatware' | 'store';
 type SortKey = 'name' | 'publisher' | 'sizeBytes' | 'installDate' | 'lastUsedDaysAgo';
 export type RowDensity = 'comfortable' | 'compact';
 
@@ -92,6 +92,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
       large: visibleBase.filter((a) => a.sizeBytes >= 500 * 1024 * 1024).length,
       unused: visibleBase.filter((a) => a.lastUsedDaysAgo >= 90).length,
       bloatware: visibleBase.filter((a) => a.category === 'bloatware').length,
+      store: visibleBase.filter((a) => a.source === 'store').length,
     };
   }, [apps, showSystem]);
 
@@ -102,6 +103,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
       if (filter === 'large' && a.sizeBytes < 500 * 1024 * 1024) return false;
       if (filter === 'unused' && a.lastUsedDaysAgo < 90) return false;
       if (filter === 'bloatware' && a.category !== 'bloatware') return false;
+      if (filter === 'store' && a.source !== 'store') return false;
       if (!q) return true;
       return (
         a.name.toLowerCase().includes(q) ||
@@ -350,6 +352,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
     { id: 'large', label: 'Large', count: counts.large },
     { id: 'unused', label: 'Unused', count: counts.unused },
     { id: 'bloatware', label: 'Bundled', count: counts.bloatware },
+    { id: 'store', label: 'Store', count: counts.store },
   ];
 
   const rowHeightClass = density === 'compact' ? 'h-9' : 'h-12';
@@ -818,7 +821,9 @@ export const AppsView: React.FC<AppsViewProps> = ({
                 <div>
                   <dt className="text-ink-muted">Source</dt>
                   <dd className="mt-0.5 uppercase text-ink">
-                    {inspectedApp.source}
+                    {inspectedApp.packageManager
+                      ? inspectedApp.packageManager.toUpperCase()
+                      : inspectedApp.source}
                   </dd>
                 </div>
               </dl>
