@@ -45,7 +45,7 @@ import {
 import { ConfirmDialog, ConfirmDialogProps } from './components/DesktopChrome';
 import { DEFAULT_KEYBINDINGS, DEFAULT_SETTINGS, SettingsView } from './components/SettingsView';
 
-const STORAGE_SETTINGS = 'cleansweep_settings_v3';
+const STORAGE_SETTINGS = 'cleansweep_settings_v6';
 const STORAGE_HISTORY = 'cleansweep_history_v1';
 const STORAGE_PRESETS = 'cleansweep_presets_v1';
 const STORAGE_LAST_SECTION = 'cleansweep_last_section_v1';
@@ -87,13 +87,13 @@ export default function App() {
       const raw = localStorage.getItem(STORAGE_SETTINGS);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<AppSettings>;
-        const validAccents = ['graphite', 'slate', 'sage', 'rust'];
+        const validAccents = ['slate', 'crimson', 'plum', 'mono'];
         return {
           ...DEFAULT_SETTINGS,
           ...parsed,
           accent: validAccents.includes(String(parsed.accent))
             ? (parsed.accent as AppSettings['accent'])
-            : 'graphite',
+            : 'slate',
           keybindings: { ...DEFAULT_KEYBINDINGS, ...(parsed.keybindings || {}) },
         };
       }
@@ -690,7 +690,8 @@ export default function App() {
 
       {/* Quiet minimal sidebar */}
       <aside className="flex w-48 shrink-0 flex-col border-r border-line bg-chrome">
-        <div className="flex h-14 items-center px-5">
+        <div className="flex h-14 items-center gap-2 px-5">
+          <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
           <span className="text-[13px] font-semibold tracking-tight text-ink">
             CleanSweep
           </span>
@@ -708,12 +709,12 @@ export default function App() {
                   onClick={() => setSection(item.id)}
                   className={`flex h-8 w-full items-center justify-between rounded-md px-2.5 text-[13px] transition-colors ${
                     active
-                      ? 'bg-active font-medium text-ink'
+                      ? 'nav-active-rail bg-accent-soft font-medium text-ink'
                       : 'text-ink-secondary hover:bg-hover hover:text-ink'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <span className={active ? 'text-ink' : 'text-ink-muted'}>{item.icon}</span>
+                    <span className={active ? 'text-accent-ink' : 'text-ink-muted'}>{item.icon}</span>
                     {item.label}
                   </span>
                   {item.count !== undefined && (
@@ -740,11 +741,11 @@ export default function App() {
                   onClick={() => setSection(item.id)}
                   className={`flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
                     active
-                      ? 'bg-active font-medium text-ink'
+                      ? 'nav-active-rail bg-accent-soft font-medium text-ink'
                       : 'text-ink-secondary hover:bg-hover hover:text-ink'
                   }`}
                 >
-                  <span className={active ? 'text-ink' : 'text-ink-muted'}>{item.icon}</span>
+                  <span className={active ? 'text-accent-ink' : 'text-ink-muted'}>{item.icon}</span>
                   {item.label}
                 </button>
               );
@@ -759,11 +760,11 @@ export default function App() {
             onClick={() => setSection('settings')}
             className={`flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
               section === 'settings'
-                ? 'bg-active font-medium text-ink'
+                ? 'nav-active-rail bg-accent-soft font-medium text-ink'
                 : 'text-ink-secondary hover:bg-hover hover:text-ink'
             }`}
           >
-            <Settings className="h-3.5 w-3.5 text-ink-muted" />
+            <Settings className={`h-3.5 w-3.5 ${section === 'settings' ? 'text-accent-ink' : 'text-ink-muted'}`} />
             Settings
           </button>
         </div>

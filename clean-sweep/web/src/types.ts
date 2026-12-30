@@ -9,7 +9,7 @@ export type NavSection =
   | 'settings';
 
 export type AppearanceMode = 'light' | 'dark' | 'system';
-export type AccentTheme = 'graphite' | 'slate' | 'sage' | 'rust';
+export type AccentTheme = 'slate' | 'crimson' | 'plum' | 'mono';
 export type FontScale = 90 | 100 | 110 | 120;
 
 export interface KeybindingMap {

@@ -383,7 +383,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
                     {tab.count}
                   </span>
                   {active && (
-                    <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-ink" />
+                    <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-accent" />
                   )}
                 </button>
               );

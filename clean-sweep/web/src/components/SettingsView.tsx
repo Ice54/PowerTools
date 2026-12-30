@@ -27,7 +27,7 @@ export const DEFAULT_KEYBINDINGS: KeybindingMap = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   appearance: 'system',
-  accent: 'graphite',
+  accent: 'slate',
   density: 'comfortable',
   fontScale: 100,
   reducedMotion: false,
@@ -46,10 +46,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 const ACCENT_OPTIONS: { id: AccentTheme; label: string; swatch: string }[] = [
-  { id: 'graphite', label: 'Graphite', swatch: 'oklch(0.26 0.005 85)' },
-  { id: 'slate', label: 'Slate', swatch: 'oklch(0.46 0.060 248)' },
-  { id: 'sage', label: 'Sage', swatch: 'oklch(0.45 0.068 158)' },
-  { id: 'rust', label: 'Rust', swatch: 'oklch(0.49 0.115 36)' },
+  { id: 'slate', label: 'Slate', swatch: 'oklch(0.64 0.050 238)' },
+  { id: 'crimson', label: 'Crimson', swatch: 'oklch(0.60 0.138 16)' },
+  { id: 'plum', label: 'Plum', swatch: 'oklch(0.64 0.082 308)' },
+  { id: 'mono', label: 'Mono', swatch: 'oklch(0.42 0.005 245)' },
 ];
 
 type SettingsCategory = 'appearance' | 'behavior' | 'keybindings' | 'storage' | 'accessibility';
@@ -185,7 +185,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               aria-current={active ? 'page' : undefined}
               className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-xs font-medium transition-colors ${
                 active
-                  ? 'bg-accent-soft text-accent-ink'
+                  ? 'nav-active-rail bg-accent-soft text-ink'
                   : 'text-ink-secondary hover:bg-hover hover:text-ink'
               }`}
             >
