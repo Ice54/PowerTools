@@ -1,15 +1,19 @@
-name: Build & Release PDF Studio Desktop
+name: Build & Release Folio Desktop
 
 on:
   push:
+    branches: [main]
+    paths:
+      - "pdf-studio/**"
+      - ".github/workflows/release-pdf-studio.yml"
     tags:
       - "pdf-studio-v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to upload binaries to (optional)"
+        description: "Release tag to create or update (leave blank for pdf-studio-nightly)"
         required: false
-        default: "pdf-studio-v1.0.0"
+        default: ""
 
 permissions:
   contents: write
@@ -28,16 +32,44 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install & build web app
-        working-directory: pdf-studio/web
+      - name: Sync package versions when releasing a version tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        shell: bash
         run: |
-          npm install
+          if [ -n "$INPUT_TAG" ]; then
+            TAG_NAME="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG_NAME="$REF_NAME"
+          else
+            TAG_NAME="pdf-studio-nightly"
+          fi
+
+          if [[ "$TAG_NAME" == pdf-studio-v* ]]; then
+            APP_VERSION="${TAG_NAME#pdf-studio-v}"
+            if [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "Syncing Folio package versions to $APP_VERSION"
+              npm --prefix pdf-studio/web version "$APP_VERSION" --no-git-tag-version --allow-same-version
+              npm --prefix pdf-studio/desktop version "$APP_VERSION" --no-git-tag-version --allow-same-version
+            else
+              echo "Tag '$TAG_NAME' does not contain a valid semver version; keeping package.json version."
+            fi
+          fi
+
+      - name: Install & build Folio web app
+        working-directory: pdf-studio/web
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
           npm run build
 
       - name: Install desktop dependencies & copy web bundle
         working-directory: pdf-studio/desktop
+        shell: bash
         run: |
-          npm install
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
           node scripts/copy-web.js
 
       - name: Package desktop app (Windows)
@@ -69,17 +101,61 @@ jobs:
             pdf-studio/desktop/release/*.deb
           if-no-files-found: warn
 
-      - name: Attach binaries to GitHub Release
+  publish-release:
+    needs: build-desktop
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built installer artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          pattern: pdf-studio-*
+          merge-multiple: true
+
+      - name: Create GitHub Release and upload installers
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
+          REPO: ${{ github.repository }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
         shell: bash
         run: |
-          cd pdf-studio/desktop/release
-          shopt -s nullglob
-          FILES=(*.exe *.dmg *.zip *.AppImage *.deb)
-          if [ ${#FILES[@]} -gt 0 ] && gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" "${FILES[@]}" --clobber
+          if [ -n "$INPUT_TAG" ]; then
+            TAG_NAME="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG_NAME="$REF_NAME"
           else
-            echo "Skipping release upload (release '$TAG_NAME' not found or no files)."
+            TAG_NAME="pdf-studio-nightly"
           fi
+
+          shopt -s nullglob
+          FILES=(release-files/*.exe release-files/*.dmg release-files/*.zip release-files/*.AppImage release-files/*.deb)
+
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "No installer files found to publish."
+            exit 1
+          fi
+
+          IS_NIGHTLY=false
+          if [ "$TAG_NAME" = "pdf-studio-nightly" ]; then
+            IS_NIGHTLY=true
+            TITLE="Folio Nightly (latest main build)"
+            NOTES="Rolling preview build from the latest commit on main touching pdf-studio. For versioned releases, download a pdf-studio-v* release."
+          else
+            TITLE="Folio ${TAG_NAME#pdf-studio-}"
+            NOTES="Cross-platform desktop installers for Folio (Windows NSIS & portable, macOS DMG/ZIP, Linux AppImage & DEB)."
+          fi
+
+          if ! gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
+            CREATE_ARGS=(--repo "$REPO" --title "$TITLE" --notes "$NOTES")
+            if [ "$REF_TYPE" != "tag" ]; then
+              CREATE_ARGS+=(--target main)
+            fi
+            if [ "$IS_NIGHTLY" = true ]; then
+              CREATE_ARGS+=(--prerelease --latest=false)
+            fi
+            gh release create "$TAG_NAME" "${CREATE_ARGS[@]}"
+          fi
+
+          gh release upload "$TAG_NAME" "${FILES[@]}" --repo "$REPO" --clobber

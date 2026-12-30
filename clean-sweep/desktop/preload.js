@@ -1,9 +1,13 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
+const appVersion =
+  (process.argv.find((a) => a.startsWith('--cs-version=')) || '').slice('--cs-version='.length) ||
+  '1.0.0';
+
 contextBridge.exposeInMainWorld('cleanSweepAPI', {
   isDesktop: true,
   platform: process.platform,
-  version: '1.0.0',
+  version: appVersion,
   getPathForFile: (file) => {
     try {
       return webUtils && webUtils.getPathForFile ? webUtils.getPathForFile(file) : file.path || '';

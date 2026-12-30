@@ -1,12 +1,12 @@
 {
-  "name": "powertools-pdf-studio",
-  "productName": "PDF Studio",
+  "name": "powertools-folio",
+  "productName": "Folio",
   "version": "1.1.0",
   "description": "Free, private, offline PDF suite with 38 tools — zero login, zero daily limits.",
   "homepage": "https://ice54.github.io/PowerTools/pdf-studio/",
   "author": "Ice54 <ice54@users.noreply.github.com>",
   "license": "MIT",
-  "desktopName": "pdf-studio",
+  "desktopName": "folio",
   "main": "main.js",
   "scripts": {
     "prepare:web": "npm --prefix ../web run build && node scripts/copy-web.js",
@@ -21,8 +21,8 @@
     "electron-builder": "^26.0.0"
   },
   "build": {
-    "appId": "com.powertools.pdfstudio",
-    "productName": "PDF Studio",
+    "appId": "com.powertools.folio",
+    "productName": "Folio",
     "directories": {
       "output": "release"
     },
@@ -36,7 +36,7 @@
       {
         "ext": "pdf",
         "name": "PDF Document",
-        "description": "Open PDF in PowerTools PDF Studio",
+        "description": "Open PDF in Folio",
         "role": "Editor"
       }
     ],
@@ -50,8 +50,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "include": "build/installer.nsh"
+      "createStartMenuShortcut": true
     },
     "mac": {
       "category": "public.app-category.productivity",

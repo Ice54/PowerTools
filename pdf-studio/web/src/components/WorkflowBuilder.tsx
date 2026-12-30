@@ -28,12 +28,12 @@ const STEP_TYPES: {
   icon: React.ReactNode;
   defaultConfig: WorkflowStep['config'];
 }[] = [
-  { type: 'rotate', label: 'Rotate Pages', icon: <RotateCw className="h-4 w-4" />, defaultConfig: { angle: 90, target: 'all' } },
-  { type: 'watermark', label: 'Watermark Text', icon: <Stamp className="h-4 w-4" />, defaultConfig: { text: 'CONFIDENTIAL', fontSize: 42, color: '#dc2626', opacity: 0.25, rotation: 45, position: 'center' } },
-  { type: 'page-numbers', label: 'Page Numbers', icon: <Hash className="h-4 w-4" />, defaultConfig: { position: 'bottom-center', format: 'n-of-total', skipCover: false, facingPages: false, startNumber: 1, fontSize: 10, color: '#334155' } },
-  { type: 'compress', label: 'Compress PDF', icon: <Minimize2 className="h-4 w-4" />, defaultConfig: { level: 'recommended' } },
-  { type: 'metadata', label: 'Set Metadata', icon: <Tags className="h-4 w-4" />, defaultConfig: { title: '', author: '' } },
-  { type: 'protect', label: 'Encrypt Password', icon: <Lock className="h-4 w-4" />, defaultConfig: { password: '' } },
+  { type: 'rotate', label: 'Rotate Pages', icon: <RotateCw className="h-3.5 w-3.5" />, defaultConfig: { angle: 90, target: 'all' } },
+  { type: 'watermark', label: 'Watermark Text', icon: <Stamp className="h-3.5 w-3.5" />, defaultConfig: { text: 'CONFIDENTIAL', fontSize: 42, color: '#8f2d38', opacity: 0.25, rotation: 45, position: 'center' } },
+  { type: 'page-numbers', label: 'Page Numbers', icon: <Hash className="h-3.5 w-3.5" />, defaultConfig: { position: 'bottom-center', format: 'n-of-total', skipCover: false, facingPages: false, startNumber: 1, fontSize: 10, color: '#334155' } },
+  { type: 'compress', label: 'Compress PDF', icon: <Minimize2 className="h-3.5 w-3.5" />, defaultConfig: { level: 'recommended' } },
+  { type: 'metadata', label: 'Set Metadata', icon: <Tags className="h-3.5 w-3.5" />, defaultConfig: { title: '', author: '' } },
+  { type: 'protect', label: 'Encrypt Password', icon: <Lock className="h-3.5 w-3.5" />, defaultConfig: { password: '' } },
 ];
 
 interface WorkflowBuilderProps {
@@ -43,10 +43,10 @@ interface WorkflowBuilderProps {
 export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }) => {
   const [files, setFiles] = useState<File[]>([]);
   const [steps, setSteps] = useState<WorkflowStep[]>([
-    { id: 'w1', type: 'watermark', config: { text: 'DRAFT', fontSize: 42, color: '#dc2626', opacity: 0.25, rotation: 45, position: 'center' } },
+    { id: 'w1', type: 'watermark', config: { text: 'DRAFT', fontSize: 42, color: '#8f2d38', opacity: 0.25, rotation: 45, position: 'center' } },
     { id: 'w2', type: 'page-numbers', config: { position: 'bottom-center', format: 'n-of-total', skipCover: false, facingPages: false, startNumber: 1, fontSize: 10, color: '#334155' } },
   ]);
-  const [name, setName] = useState('My Custom Workflow');
+  const [name, setName] = useState('Untitled Workflow');
   const [saved, setSaved] = useState<SavedWorkflow[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -119,23 +119,21 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Workflow Builder</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Chain multiple PDF tools into one automated pipeline. Multiple input PDFs are merged first.
-          </p>
-        </div>
+    <div className="mx-auto max-w-6xl px-6 py-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+        <p className="text-xs text-ink-muted">
+          Chain multiple PDF actions into one local pipeline. Multiple inputs are merged in order first.
+        </p>
         <div className="flex items-center gap-2">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-900"
+            className="h-8 rounded-md border border-line bg-chrome px-2.5 text-xs text-ink outline-none focus:border-line-strong focus:bg-canvas"
           />
           <button
+            type="button"
             onClick={savePreset}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold hover:border-rose-400 dark:border-slate-700 dark:bg-slate-900"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-control px-3 text-xs font-medium text-ink transition-colors hover:bg-hover"
           >
             <Save className="h-3.5 w-3.5" /> Save Preset
           </button>
@@ -155,42 +153,69 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
           {files.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {files.map((f, i) => (
-                <span key={`${f.name}-${i}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
+                <span
+                  key={`${f.name}-${i}`}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-xs text-ink"
+                >
                   {f.name}
-                  <button onClick={() => setFiles((p) => p.filter((_, j) => j !== i))} className="text-slate-400 hover:text-rose-500">×</button>
+                  <button
+                    type="button"
+                    onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}
+                    className="text-ink-muted hover:text-danger-ink"
+                  >
+                    ×
+                  </button>
                 </span>
               ))}
             </div>
           )}
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {steps.map((step, idx) => {
               const def = STEP_TYPES.find((s) => s.type === step.type)!;
               return (
-                <div key={step.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <div key={step.id} className="rounded-lg border border-line bg-panel p-4">
                   <div className="mb-3 flex items-center justify-between">
-                    <div className="flex items-center gap-2 font-semibold text-sm text-slate-900 dark:text-white">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                    <div className="flex items-center gap-2 text-xs font-medium text-ink">
+                      <span className="flex h-5 w-5 items-center justify-center rounded border border-line bg-chrome font-mono text-[10px] tabular-nums text-ink-secondary">
                         {idx + 1}
                       </span>
-                      {def.icon}
+                      <span className="text-ink-muted">{def.icon}</span>
                       {def.label}
                     </div>
-                    <div className="flex items-center gap-1">
-                      <button onClick={() => move(idx, -1)} className="rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800"><ArrowUp className="h-3.5 w-3.5" /></button>
-                      <button onClick={() => move(idx, 1)} className="rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800"><ArrowDown className="h-3.5 w-3.5" /></button>
-                      <button onClick={() => setSteps((p) => p.filter((s) => s.id !== step.id))} className="rounded p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50"><Trash2 className="h-3.5 w-3.5" /></button>
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => move(idx, -1)}
+                        className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(idx, 1)}
+                        className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSteps((p) => p.filter((s) => s.id !== step.id))}
+                        className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger-ink"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {step.type === 'rotate' && (
                       <>
                         <label className="text-xs">
-                          <span className="mb-1 block text-slate-500">Angle</span>
+                          <span className="mb-1 block text-ink-muted">Angle</span>
                           <select
                             value={String(step.config.angle)}
                             onChange={(e) => updateConfig(step.id, 'angle', Number(e.target.value))}
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                            className="h-8 w-full rounded-md border border-line bg-chrome px-2.5 text-xs text-ink"
                           >
                             <option value="90">90° Clockwise</option>
                             <option value="180">180°</option>
@@ -198,11 +223,11 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                           </select>
                         </label>
                         <label className="text-xs">
-                          <span className="mb-1 block text-slate-500">Apply to</span>
+                          <span className="mb-1 block text-ink-muted">Apply to</span>
                           <select
                             value={String(step.config.target)}
                             onChange={(e) => updateConfig(step.id, 'target', e.target.value)}
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                            className="h-8 w-full rounded-md border border-line bg-chrome px-2.5 text-xs text-ink"
                           >
                             <option value="all">All pages</option>
                             <option value="portrait">Portrait only</option>
@@ -214,15 +239,15 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                     {step.type === 'watermark' && (
                       <>
                         <label className="text-xs">
-                          <span className="mb-1 block text-slate-500">Text</span>
+                          <span className="mb-1 block text-ink-muted">Text</span>
                           <input
                             value={String(step.config.text)}
                             onChange={(e) => updateConfig(step.id, 'text', e.target.value)}
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                            className="h-8 w-full rounded-md border border-line bg-chrome px-2.5 text-xs text-ink"
                           />
                         </label>
                         <label className="text-xs">
-                          <span className="mb-1 block text-slate-500">Opacity ({step.config.opacity})</span>
+                          <span className="mb-1 block text-ink-muted">Opacity ({step.config.opacity})</span>
                           <input
                             type="range"
                             min="0.08"
@@ -230,7 +255,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                             step="0.05"
                             value={Number(step.config.opacity)}
                             onChange={(e) => updateConfig(step.id, 'opacity', Number(e.target.value))}
-                            className="w-full accent-rose-600"
+                            className="mt-1.5 w-full accent-[var(--accent-solid)]"
                           />
                         </label>
                       </>
@@ -238,11 +263,11 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                     {step.type === 'page-numbers' && (
                       <>
                         <label className="text-xs">
-                          <span className="mb-1 block text-slate-500">Position</span>
+                          <span className="mb-1 block text-ink-muted">Position</span>
                           <select
                             value={String(step.config.position)}
                             onChange={(e) => updateConfig(step.id, 'position', e.target.value)}
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                            className="h-8 w-full rounded-md border border-line bg-chrome px-2.5 text-xs text-ink"
                           >
                             <option value="bottom-center">Bottom Center</option>
                             <option value="bottom-right">Bottom Right</option>
@@ -251,11 +276,11 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                           </select>
                         </label>
                         <label className="text-xs">
-                          <span className="mb-1 block text-slate-500">Format</span>
+                          <span className="mb-1 block text-ink-muted">Format</span>
                           <select
                             value={String(step.config.format)}
                             onChange={(e) => updateConfig(step.id, 'format', e.target.value)}
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                            className="h-8 w-full rounded-md border border-line bg-chrome px-2.5 text-xs text-ink"
                           >
                             <option value="number">1, 2, 3</option>
                             <option value="page-n">Page 1</option>
@@ -267,11 +292,11 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                     )}
                     {step.type === 'compress' && (
                       <label className="text-xs sm:col-span-2">
-                        <span className="mb-1 block text-slate-500">Compression Level</span>
+                        <span className="mb-1 block text-ink-muted">Compression Level</span>
                         <select
                           value={String(step.config.level)}
                           onChange={(e) => updateConfig(step.id, 'level', e.target.value)}
-                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                          className="h-8 w-full rounded-md border border-line bg-chrome px-2.5 text-xs text-ink"
                         >
                           <option value="extreme">Extreme (smallest)</option>
                           <option value="recommended">Recommended (balanced)</option>
@@ -283,34 +308,34 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
                     {step.type === 'metadata' && (
                       <>
                         <label className="text-xs">
-                          <span className="mb-1 block text-slate-500">Title</span>
+                          <span className="mb-1 block text-ink-muted">Title</span>
                           <input
                             value={String(step.config.title || '')}
                             onChange={(e) => updateConfig(step.id, 'title', e.target.value)}
                             placeholder="Document title"
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                            className="h-8 w-full rounded-md border border-line bg-chrome px-2.5 text-xs text-ink placeholder:text-ink-muted"
                           />
                         </label>
                         <label className="text-xs">
-                          <span className="mb-1 block text-slate-500">Author</span>
+                          <span className="mb-1 block text-ink-muted">Author</span>
                           <input
                             value={String(step.config.author || '')}
                             onChange={(e) => updateConfig(step.id, 'author', e.target.value)}
                             placeholder="Author name"
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                            className="h-8 w-full rounded-md border border-line bg-chrome px-2.5 text-xs text-ink placeholder:text-ink-muted"
                           />
                         </label>
                       </>
                     )}
                     {step.type === 'protect' && (
                       <label className="text-xs sm:col-span-2">
-                        <span className="mb-1 block text-slate-500">Encryption Password (AES-256)</span>
+                        <span className="mb-1 block text-ink-muted">Encryption Password (AES-256)</span>
                         <input
                           type="password"
                           value={String(step.config.password || '')}
                           onChange={(e) => updateConfig(step.id, 'password', e.target.value)}
                           placeholder="Leave blank to skip encryption"
-                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                          className="h-8 w-full rounded-md border border-line bg-chrome px-2.5 text-xs text-ink placeholder:text-ink-muted"
                         />
                       </label>
                     )}
@@ -320,58 +345,82 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ onLogHistory }
             })}
           </div>
 
-          {error && <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">{error}</p>}
+          {error && (
+            <p className="rounded-md border border-danger-line bg-danger-soft px-3.5 py-2 text-xs font-medium text-danger-ink">
+              {error}
+            </p>
+          )}
           {doneMsg && (
-            <p className="inline-flex w-full items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+            <p className="inline-flex w-full items-center gap-2 rounded-md border border-accent-line bg-accent-soft px-3.5 py-2 text-xs font-medium text-accent-ink">
               <CheckCircle2 className="h-4 w-4" /> {doneMsg}
             </p>
           )}
           <button
+            type="button"
             disabled={running}
             onClick={run}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-600 px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-accent px-5 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
-            {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+            {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
             {running ? `${status} (${progress}%)` : 'Run Workflow & Download PDF'}
           </button>
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Add Step</h3>
-            <div className="space-y-2">
+          <div className="rounded-lg border border-line bg-panel p-4">
+            <h3 className="mb-3 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+              Add Step
+            </h3>
+            <div className="space-y-1.5">
               {STEP_TYPES.map((st) => (
                 <button
                   key={st.type}
+                  type="button"
                   onClick={() => addStep(st.type)}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium transition hover:border-rose-400 hover:bg-rose-50/50 dark:border-slate-700 dark:hover:bg-slate-800"
+                  className="flex h-8 w-full items-center justify-between rounded-md border border-line bg-chrome px-3 text-xs text-ink transition-colors hover:border-line-strong hover:bg-hover"
                 >
-                  <span className="flex items-center gap-2">{st.icon} {st.label}</span>
-                  <Plus className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="flex items-center gap-2">
+                    <span className="text-ink-muted">{st.icon}</span>
+                    {st.label}
+                  </span>
+                  <Plus className="h-3.5 w-3.5 text-ink-muted" />
                 </button>
               ))}
             </div>
           </div>
 
           {saved.length > 0 && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Saved Presets</h3>
-              <div className="space-y-2">
+            <div className="rounded-lg border border-line bg-panel p-4">
+              <h3 className="mb-3 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                Saved Presets
+              </h3>
+              <div className="space-y-1.5">
                 {saved.map((wf) => (
-                  <div key={wf.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-800">
+                  <div
+                    key={wf.id}
+                    className="flex items-center justify-between rounded-md border border-line bg-chrome px-3 py-2 text-xs"
+                  >
                     <button
-                      onClick={() => { setName(wf.name); setSteps(wf.steps); }}
-                      className="text-left font-medium hover:text-rose-600"
+                      type="button"
+                      onClick={() => {
+                        setName(wf.name);
+                        setSteps(wf.steps);
+                      }}
+                      className="truncate text-left font-medium text-ink hover:underline"
                     >
-                      {wf.name} <span className="text-slate-400">({wf.steps.length})</span>
+                      {wf.name}{' '}
+                      <span className="font-mono text-[10px] text-ink-muted">
+                        ({wf.steps.length})
+                      </span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => {
                         const next = saved.filter((x) => x.id !== wf.id);
                         setSaved(next);
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
                       }}
-                      className="text-slate-400 hover:text-rose-500"
+                      className="ml-2 text-ink-muted hover:text-danger-ink"
                     >
                       ×
                     </button>

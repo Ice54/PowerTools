@@ -22,7 +22,7 @@ export const UrlToPdfTool: React.FC<{ onDone: (fileName: string, summary: string
       return setError('Enter a valid http:// or https:// URL.');
     }
     if (!api?.urlToPdf) {
-      return setError('Live URL capture requires the PDF Studio Desktop App (browsers block cross-origin webpages via CORS).');
+      return setError('Live URL capture requires the Folio Desktop App (browsers block cross-origin webpages via CORS).');
     }
 
     setBusy(true);
@@ -47,15 +47,15 @@ export const UrlToPdfTool: React.FC<{ onDone: (fileName: string, summary: string
   return (
     <div className="space-y-6">
       {!isDesktop && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <div className="flex flex-col gap-3 rounded-md border border-line bg-chrome p-4 text-sm text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <strong>Desktop App Feature (Native Chromium Renderer):</strong> Web browsers block reading arbitrary external websites (CORS). Use the free <strong>PDF Studio Desktop App</strong> for pixel-perfect URL → PDF conversion — or use <strong>HTML / MD to PDF</strong> in the browser.
+            <strong className="text-ink">Desktop App Feature (Native Chromium Renderer):</strong> Web browsers block reading arbitrary external websites (CORS). Use the free <strong className="text-ink">Folio Desktop App</strong> for pixel-perfect URL → PDF conversion — or use <strong className="text-ink">HTML / MD to PDF</strong> in the browser.
           </div>
           <a
             href="https://github.com/Ice54/PowerTools/releases"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-control bg-panel px-3.5 py-2 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-hover"
           >
             <MonitorDown className="h-4 w-4" /> Download Desktop
           </a>
@@ -112,7 +112,7 @@ export const UrlToPdfTool: React.FC<{ onDone: (fileName: string, summary: string
         <button
           disabled={busy || !isDesktop}
           onClick={handleCapture}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-sky-700 disabled:opacity-40"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-40"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {busy ? 'Rendering webpage with Chromium...' : 'Capture Webpage to PDF'}

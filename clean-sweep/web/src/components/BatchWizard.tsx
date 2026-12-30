@@ -436,7 +436,7 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
           {stage === 'uninstall' && (
             <div className="space-y-4">
               <p className="text-xs text-ink-muted">
-                Executing uninstall commands sequentially. Once finished, CleanSweep will run a unified leftover scan across all removed applications.
+                Executing uninstall commands sequentially. Once finished, Cull will run a unified leftover scan across all removed applications.
               </p>
               <div className="divide-y divide-line rounded-lg border border-line">
                 {steps.map((s) => (

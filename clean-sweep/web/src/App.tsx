@@ -1019,7 +1019,7 @@ export default function App() {
         <div className="flex h-14 items-center gap-2 px-5">
           <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
           <span className="text-[13px] font-semibold tracking-tight text-ink">
-            CleanSweep
+            Cull
           </span>
         </div>
 

@@ -1,4 +1,4 @@
-name: Build & Release CleanSweep Desktop
+name: Build & Release Cull Desktop
 
 on:
   push:
@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create or update"
+        description: "Release tag to create or update (leave blank for clean-sweep-nightly)"
         required: false
-        default: "clean-sweep-v1.0.0"
+        default: ""
 
 permissions:
   contents: write
@@ -32,16 +32,44 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install & build CleanSweep web app
-        working-directory: clean-sweep/web
+      - name: Sync package versions when releasing a version tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        shell: bash
         run: |
-          npm install
+          if [ -n "$INPUT_TAG" ]; then
+            TAG_NAME="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG_NAME="$REF_NAME"
+          else
+            TAG_NAME="clean-sweep-nightly"
+          fi
+
+          if [[ "$TAG_NAME" == clean-sweep-v* ]]; then
+            APP_VERSION="${TAG_NAME#clean-sweep-v}"
+            if [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "Syncing Cull package versions to $APP_VERSION"
+              npm --prefix clean-sweep/web version "$APP_VERSION" --no-git-tag-version --allow-same-version
+              npm --prefix clean-sweep/desktop version "$APP_VERSION" --no-git-tag-version --allow-same-version
+            else
+              echo "Tag '$TAG_NAME' does not contain a valid semver version; keeping package.json version."
+            fi
+          fi
+
+      - name: Install & build Cull web app
+        working-directory: clean-sweep/web
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
           npm run build
 
       - name: Install desktop dependencies & copy web bundle
         working-directory: clean-sweep/desktop
+        shell: bash
         run: |
-          npm install
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
           node scripts/copy-web.js
 
       - name: Package desktop app (Windows)
@@ -98,7 +126,7 @@ jobs:
           elif [ "$REF_TYPE" = "tag" ]; then
             TAG_NAME="$REF_NAME"
           else
-            TAG_NAME="clean-sweep-v1.0.0"
+            TAG_NAME="clean-sweep-nightly"
           fi
 
           shopt -s nullglob
@@ -109,16 +137,25 @@ jobs:
             exit 1
           fi
 
+          IS_NIGHTLY=false
+          if [ "$TAG_NAME" = "clean-sweep-nightly" ]; then
+            IS_NIGHTLY=true
+            TITLE="Cull Nightly (latest main build)"
+            NOTES="Rolling preview build from the latest commit on main touching clean-sweep. For versioned releases, download a clean-sweep-v* release."
+          else
+            TITLE="Cull ${TAG_NAME#clean-sweep-}"
+            NOTES="Cross-platform desktop installers for Cull (Windows NSIS & portable, macOS DMG/ZIP, Linux AppImage & DEB)."
+          fi
+
           if ! gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
-            TARGET_ARGS=()
+            CREATE_ARGS=(--repo "$REPO" --title "$TITLE" --notes "$NOTES")
             if [ "$REF_TYPE" != "tag" ]; then
-              TARGET_ARGS=(--target main)
+              CREATE_ARGS+=(--target main)
             fi
-            gh release create "$TAG_NAME" \
-              --repo "$REPO" \
-              --title "CleanSweep ${TAG_NAME#clean-sweep-}" \
-              --notes "Cross-platform desktop installers for PowerTools CleanSweep (Windows NSIS & portable, macOS DMG/ZIP, Linux AppImage & DEB)." \
-              "${TARGET_ARGS[@]}"
+            if [ "$IS_NIGHTLY" = true ]; then
+              CREATE_ARGS+=(--prerelease --latest=false)
+            fi
+            gh release create "$TAG_NAME" "${CREATE_ARGS[@]}"
           fi
 
           gh release upload "$TAG_NAME" "${FILES[@]}" --repo "$REPO" --clobber

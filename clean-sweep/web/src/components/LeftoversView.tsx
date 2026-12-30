@@ -146,7 +146,7 @@ export const LeftoversView: React.FC<LeftoversViewProps> = ({
               All clear — no orphaned leftovers found
             </p>
             <p className="mt-1 text-xs text-ink-muted">
-              Run a rescan after uninstalling programs outside CleanSweep.
+              Run a rescan after uninstalling programs outside Cull.
             </p>
           </div>
         ) : (

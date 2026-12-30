@@ -16,7 +16,7 @@ export const OfficeToPdfTool: React.FC<{
   const [selectedSheet, setSelectedSheet] = useState('');
   const [markupMode, setMarkupMode] = useState<'markdown' | 'html'>('markdown');
   const [markupText, setMarkupText] = useState(
-    '# Hello from PDF Studio\n\nWrite **Markdown** or **HTML** here and export straight to a clean multi-page PDF.\n\n- 100% local & private\n- Zero login or limits\n- Works offline\n'
+    '# Hello from Folio\n\nWrite **Markdown** or **HTML** here and export straight to a clean multi-page PDF.\n\n- 100% local & private\n- Zero login or limits\n- Works offline\n'
   );
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');

@@ -16,7 +16,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
   multiple = false,
   onFiles,
   title = 'Drop your file here',
-  subtitle = 'Processed 100% locally in your browser — never uploaded anywhere.',
+  subtitle = 'Processed locally — files never leave your device.',
   buttonLabel = 'Select file',
   compact = false,
 }) => {
@@ -39,12 +39,12 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
       onClick={() => inputRef.current?.click()}
-      className={`group cursor-pointer rounded-2xl border-2 border-dashed transition-all ${
+      className={`group cursor-pointer rounded-xl border border-dashed text-center transition-colors ${
         compact ? 'px-5 py-6' : 'px-8 py-14'
-      } text-center ${
+      } ${
         dragging
-          ? 'border-rose-500 bg-rose-50/80 dark:bg-rose-950/30 scale-[1.01]'
-          : 'border-slate-300 bg-white hover:border-rose-400 hover:bg-rose-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-rose-500/70 dark:hover:bg-slate-900/80'
+          ? 'border-accent bg-accent-soft'
+          : 'border-line-control bg-panel hover:border-line-strong hover:bg-hover/40'
       }`}
     >
       <input
@@ -59,21 +59,21 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
           e.target.value = '';
         }}
       />
-      <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+      <div className="mx-auto flex max-w-md flex-col items-center gap-2.5">
         <div
-          className={`flex items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
-            compact ? 'h-12 w-12' : 'h-16 w-16'
-          } bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400`}
+          className={`flex items-center justify-center rounded-lg border border-line bg-chrome text-ink-secondary transition-colors group-hover:text-ink ${
+            compact ? 'h-10 w-10' : 'h-12 w-12'
+          }`}
         >
-          {compact ? <FileText className="h-6 w-6" /> : <UploadCloud className="h-8 w-8" />}
+          {compact ? <FileText className="h-5 w-5" /> : <UploadCloud className="h-6 w-6" />}
         </div>
-        <h3 className={`${compact ? 'text-base' : 'text-xl'} font-semibold text-slate-900 dark:text-white`}>
+        <h3 className={`${compact ? 'text-sm' : 'text-base'} font-semibold text-ink`}>
           {title}
         </h3>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
+        <p className="text-xs text-ink-muted">{subtitle}</p>
         <button
           type="button"
-          className="mt-1 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 active:scale-[0.98]"
+          className="mt-1.5 inline-flex h-8 items-center gap-2 rounded-md bg-accent px-4 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
         >
           {buttonLabel}
         </button>

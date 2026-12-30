@@ -1,10 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Trash2, X, Github, Heart } from 'lucide-react';
-import { Navbar } from './components/Navbar';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Clock,
+  ExternalLink,
+  Moon,
+  Search,
+  Sun,
+  Trash2,
+  Workflow,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { ToolGrid } from './components/ToolGrid';
 import { ToolIcon } from './components/ToolIcon';
 import { WorkflowBuilder } from './components/WorkflowBuilder';
-import { TOOL_BY_ID } from './data/toolCatalog';
+import { CATEGORIES, TOOL_BY_ID, TOOLS } from './data/toolCatalog';
 import { HistoryEntry, ToolCategory, ToolId } from './types/tools';
 import { addHistory, clearHistory, getElectronAPI, loadHistory } from './lib/pdfUtils';
 
@@ -35,13 +45,14 @@ import { SummaryTool } from './tools/SummaryTool';
 import { NUpTool, GrayscaleTool } from './tools/PrintTools';
 import { ReaderTool } from './tools/ReaderTool';
 
-const THEME_KEY = 'powertools_pdf_studio_theme';
+const THEME_KEY = 'folio_theme_v1';
+const LEGACY_THEME_KEY = 'powertools_pdf_studio_theme';
 
 export default function App() {
   const [dark, setDark] = useState<boolean>(() => {
-    const saved = localStorage.getItem(THEME_KEY);
+    const saved = localStorage.getItem(THEME_KEY) || localStorage.getItem(LEGACY_THEME_KEY);
     if (saved) return saved === 'dark';
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches || false;
+    return window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : true;
   });
   const [activeView, setActiveView] = useState<'home' | 'tool' | 'workflows'>('home');
   const [activeTool, setActiveTool] = useState<ToolId>('merge');
@@ -50,6 +61,7 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [pendingFile, setPendingFile] = useState<{ name: string; data: Uint8Array } | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const api = getElectronAPI();
@@ -80,6 +92,21 @@ export default function App() {
     localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
   }, [dark]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (activeView !== 'home') {
+          setActiveView('home');
+          window.location.hash = '#/';
+        }
+        requestAnimationFrame(() => searchInputRef.current?.focus());
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeView]);
+
   // Simple hash routing so links like #/tool/merge work cleanly on GitHub Pages & Electron
   useEffect(() => {
     const syncFromHash = () => {
@@ -108,7 +135,8 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const goHome = () => {
+  const goHome = (category?: ToolCategory | 'all') => {
+    if (category) setSelectedCategory(category);
     setActiveView('home');
     window.location.hash = '#/';
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -180,121 +208,266 @@ export default function App() {
   };
 
   const currentMeta = TOOL_BY_ID[activeTool];
+  const isDesktop = Boolean(getElectronAPI()?.isDesktop);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar
-        dark={dark}
-        onToggleDark={() => setDark((d) => !d)}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onGoHome={goHome}
-        onOpenWorkflows={openWorkflows}
-        onOpenHistory={() => setHistoryOpen(true)}
-        activeView={activeView}
-      />
+    <div className="flex h-screen overflow-hidden bg-canvas text-ink">
+      {/* Quiet Two-Pane Sidebar (matching Cull & Husk) */}
+      <aside className="hidden w-48 shrink-0 flex-col border-r border-line bg-chrome md:flex">
+        <button
+          onClick={() => goHome('all')}
+          className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 text-left transition hover:bg-hover/60"
+        >
+          <span className="h-2 w-2 rounded-full bg-accent" />
+          <span className="text-[14px] font-semibold tracking-tight text-ink">Folio</span>
+        </button>
 
-      <main className="flex-1">
-        {activeView === 'home' && (
-          <ToolGrid
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onSelectTool={openTool}
-            onOpenWorkflows={openWorkflows}
-          />
-        )}
-
-        {activeView === 'workflows' && <WorkflowBuilder onLogHistory={logWorkflow} />}
-
-        {activeView === 'tool' && (
-          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <nav className="flex-1 overflow-y-auto px-2 py-3">
+          <div className="space-y-0.5">
             <button
-              onClick={goHome}
-              className="mb-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-rose-600"
+              onClick={() => goHome('all')}
+              className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition ${
+                activeView === 'home' && selectedCategory === 'all'
+                  ? 'nav-active-rail bg-active font-medium text-ink'
+                  : 'text-ink-secondary hover:bg-hover hover:text-ink'
+              }`}
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back to all tools
+              <span className="flex items-center gap-2">
+                <Wrench className="h-3.5 w-3.5" />
+                All Tools
+              </span>
+              <span className="tabular-nums text-[11px] text-ink-muted">{TOOLS.length}</span>
             </button>
-            <div className="mb-6 flex items-center gap-4">
-              <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm ${currentMeta.accent}`}>
-                <ToolIcon name={currentMeta.icon} className="h-6 w-6" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  {currentMeta.name}
-                </h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400">{currentMeta.shortDesc}</p>
-              </div>
-            </div>
-            {renderTool(activeTool)}
-          </div>
-        )}
-      </main>
 
-      {/* Footer */}
-      <footer className="mt-16 border-t border-slate-200/80 bg-white/60 py-6 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950/60">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-1.5">
-            <span>Built with</span>
-            <Heart className="h-3.5 w-3.5 text-rose-500" />
-            <span>for <strong>PowerTools</strong> — 100% client-side, zero login, zero task limits.</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <a href="../" className="hover:text-rose-600">PowerTools Hub</a>
-            <a
-              href="https://github.com/Ice54/PowerTools"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 hover:text-rose-600"
+            <button
+              onClick={openWorkflows}
+              className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition ${
+                activeView === 'workflows'
+                  ? 'nav-active-rail bg-active font-medium text-ink'
+                  : 'text-ink-secondary hover:bg-hover hover:text-ink'
+              }`}
             >
-              <Github className="h-3.5 w-3.5" /> Source Code
-            </a>
+              <Workflow className="h-3.5 w-3.5" />
+              Workflows
+            </button>
+
+            <button
+              onClick={() => setHistoryOpen(true)}
+              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] text-ink-secondary transition hover:bg-hover hover:text-ink"
+            >
+              <span className="flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5" />
+                History
+              </span>
+              {history.length > 0 && (
+                <span className="tabular-nums text-[11px] text-ink-muted">{history.length}</span>
+              )}
+            </button>
+          </div>
+
+          <div className="mt-5 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+            Categories
+          </div>
+          <div className="space-y-0.5">
+            {CATEGORIES.map((cat) => {
+              const count = TOOLS.filter((t) => t.category === cat.id).length;
+              const active = activeView === 'home' && selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => goHome(cat.id)}
+                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[12.5px] transition ${
+                    active
+                      ? 'nav-active-rail bg-active font-medium text-ink'
+                      : 'text-ink-secondary hover:bg-hover hover:text-ink'
+                  }`}
+                >
+                  <span className="truncate">{cat.label.replace(' PDF', '')}</span>
+                  <span className="tabular-nums text-[11px] text-ink-muted">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        <div className="space-y-0.5 border-t border-line p-2">
+          <button
+            onClick={() => setDark((d) => !d)}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[12.5px] text-ink-secondary transition hover:bg-hover hover:text-ink"
+          >
+            {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            {dark ? 'Light Mode' : 'Dark Mode'}
+          </button>
+          {!isDesktop && (
             <a
               href="https://github.com/Ice54/PowerTools/releases"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-rose-600"
+              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[12.5px] text-ink-secondary transition hover:bg-hover hover:text-ink"
             >
-              Desktop Releases
+              <span>Desktop App</span>
+              <ExternalLink className="h-3 w-3 text-ink-muted" />
             </a>
-          </div>
+          )}
         </div>
-      </footer>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-4 sm:px-6">
+          {/* Mobile brand */}
+          <button
+            onClick={() => goHome('all')}
+            className="flex items-center gap-2 md:hidden"
+          >
+            <span className="h-2 w-2 rounded-full bg-accent" />
+            <span className="text-[14px] font-semibold tracking-tight text-ink">Folio</span>
+          </button>
+
+          {activeView === 'tool' ? (
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <button
+                onClick={() => goHome()}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:border-line-control hover:text-ink"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back
+              </button>
+              <span className="truncate text-[13.5px] font-semibold text-ink">{currentMeta.name}</span>
+            </div>
+          ) : activeView === 'workflows' ? (
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="text-[13.5px] font-semibold text-ink">Workflows</span>
+            </div>
+          ) : (
+            <div className="relative flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={`Search ${TOOLS.length} tools...`}
+                className="h-8 w-full rounded-md border border-line bg-panel pl-8 pr-14 text-[12.5px] text-ink placeholder:text-ink-muted outline-none transition focus:border-line-strong"
+              />
+              {searchQuery ? (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink-muted hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : (
+                <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-chrome px-1.5 py-0.5 font-mono text-[10px] text-ink-muted sm:inline">
+                  Ctrl K
+                </kbd>
+              )}
+            </div>
+          )}
+
+          {/* Mobile quick actions */}
+          <div className="ml-auto flex items-center gap-1.5 md:hidden">
+            <button
+              onClick={openWorkflows}
+              className="rounded-md border border-line bg-panel p-1.5 text-ink-secondary hover:text-ink"
+              title="Workflows"
+            >
+              <Workflow className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setHistoryOpen(true)}
+              className="rounded-md border border-line bg-panel p-1.5 text-ink-secondary hover:text-ink"
+              title="History"
+            >
+              <Clock className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setDark((d) => !d)}
+              className="rounded-md border border-line bg-panel p-1.5 text-ink-secondary hover:text-ink"
+              title="Toggle theme"
+            >
+              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto">
+          {activeView === 'home' && (
+            <ToolGrid
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onSelectTool={openTool}
+              onOpenWorkflows={openWorkflows}
+            />
+          )}
+
+          {activeView === 'workflows' && <WorkflowBuilder onLogHistory={logWorkflow} />}
+
+          {activeView === 'tool' && (
+            <div className="mx-auto max-w-5xl px-4 py-7 sm:px-6">
+              <div className="mb-6 flex items-center gap-3.5 border-b border-line pb-5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line bg-chrome text-ink-secondary">
+                  <ToolIcon name={currentMeta.icon} className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="text-xl font-semibold tracking-tight text-ink">
+                    {currentMeta.name}
+                  </h1>
+                  <p className="text-[13px] text-ink-secondary">{currentMeta.shortDesc}</p>
+                </div>
+              </div>
+              {renderTool(activeTool)}
+            </div>
+          )}
+        </main>
+      </div>
 
       {/* History Drawer */}
       {historyOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs" onClick={() => setHistoryOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs"
+          onClick={() => setHistoryOpen(false)}
+        >
           <div
-            className="flex h-full w-full max-w-md flex-col bg-white p-6 shadow-2xl dark:bg-slate-900"
+            className="flex h-full w-full max-w-sm flex-col border-l border-line bg-panel p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">Local Task History</h2>
-                <p className="text-xs text-slate-500">Stored strictly in your browser — never synced.</p>
+                <h2 className="text-[14px] font-semibold text-ink">History</h2>
+                <p className="text-[11.5px] text-ink-muted">Stored locally in this browser.</p>
               </div>
-              <button onClick={() => setHistoryOpen(false)} className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <button
+                onClick={() => setHistoryOpen(false)}
+                className="rounded-md p-1.5 text-ink-secondary hover:bg-hover hover:text-ink"
+                aria-label="Close history"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
             {history.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center text-sm text-slate-400">
+              <div className="flex flex-1 items-center justify-center text-[13px] text-ink-muted">
                 No tasks completed yet.
               </div>
             ) : (
               <>
-                <div className="flex-1 space-y-2.5 overflow-auto">
+                <div className="flex-1 space-y-2 overflow-y-auto">
                   {history.map((h) => (
-                    <div key={h.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/60">
-                      <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
+                    <div
+                      key={h.id}
+                      className="rounded-md border border-line bg-chrome/60 p-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between font-medium text-ink">
                         <span>{h.toolName}</span>
-                        <span className="text-[10px] font-normal text-slate-400">
+                        <span className="tabular-nums text-[10.5px] font-normal text-ink-muted">
                           {new Date(h.timestamp).toLocaleTimeString()}
                         </span>
                       </div>
-                      <div className="mt-0.5 truncate font-medium text-slate-600 dark:text-slate-300">{h.fileName}</div>
-                      <div className="mt-0.5 text-slate-500">{h.summary}</div>
+                      <div className="mt-0.5 truncate text-ink-secondary">{h.fileName}</div>
+                      <div className="mt-0.5 text-ink-muted">{h.summary}</div>
                     </div>
                   ))}
                 </div>
@@ -303,7 +476,7 @@ export default function App() {
                     clearHistory();
                     setHistory([]);
                   }}
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/40"
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-md border border-danger-line bg-danger-soft py-2 text-xs font-medium text-danger-ink transition hover:bg-danger/15"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Clear History
                 </button>
@@ -315,4 +488,3 @@ export default function App() {
     </div>
   );
 }
-

@@ -47,7 +47,7 @@ export const CompareTool: React.FC<{ onDone: (fileName: string, summary: string)
   const downloadReport = () => {
     if (!textRes || !fileA || !fileB) return;
     const lines = [
-      `PDF Studio Comparison Report`,
+      `Folio Comparison Report`,
       `Original: ${fileA.name}`,
       `Modified: ${fileB.name}`,
       `Added words: ${textRes.addedWords}`,

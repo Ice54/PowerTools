@@ -1,6 +1,6 @@
-# PDF Studio — Free, Private, Unlimited Alternative to iLovePDF
+# Folio — Offline, Private, Unlimited PDF Suite
 
-**PDF Studio** is a complete **38-tool PDF suite** built for **PowerTools**. Every core operation runs **100% client-side** inside your web browser or offline Electron desktop app:
+**Folio** is a complete **38-tool PDF suite** in the **Husk · Folio · Cull** utility suite. Every core operation runs **100% client-side** inside your web browser or offline Electron desktop app:
 
 - **No login or signup**
 - **No daily task limits or cooldown timers**
@@ -68,8 +68,8 @@
 - **PDF Reader** — Fast offline viewer with zoom, jump-to-page, full-text search, print, and direct open from Windows right-click menu.
 
 ### Desktop Extras (Electron)
-- **Windows Explorer Right-Click Menu** — Per-user NSIS registry hook adds **"Open with PDF Studio (PowerTools)"** on `.pdf` files (no admin required, cleaned up on uninstall).
-- **Single-Instance & File Association** — Double-clicking or right-clicking a PDF opens it straight inside the running PDF Studio window.
+- **Windows Explorer Right-Click Menu** — Per-user NSIS registry hook adds **"Open with Folio"** on `.pdf` files (no admin required, cleaned up on uninstall).
+- **Single-Instance & File Association** — Double-clicking or right-clicking a PDF opens it straight inside the running Folio window.
 - **Native `URL → PDF`** — Headless Chromium `webContents.printToPDF()` captures any live website cleanly.
 
 ---

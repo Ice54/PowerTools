@@ -119,14 +119,15 @@ function createWindow() {
     height: 860,
     minWidth: 920,
     minHeight: 620,
-    title: 'PDF Studio — PowerTools (Offline)',
-    backgroundColor: '#0f172a',
-    autoHideMenuBar: false,
+    title: 'Folio',
+    backgroundColor: '#131416',
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      additionalArguments: [`--folio-version=${app.getVersion()}`],
     },
   });
 
@@ -201,14 +202,14 @@ function createWindow() {
           click: () => shell.openExternal('https://github.com/Ice54/PowerTools'),
         },
         {
-          label: 'About PDF Studio',
+          label: 'About Folio',
           click: () =>
             dialog.showMessageBox(mainWin, {
               type: 'info',
-              title: 'About PDF Studio',
-              message: 'PowerTools PDF Studio v1.1.0',
+              title: 'About Folio',
+              message: `Folio v${app.getVersion()}`,
               detail:
-                'Free, open-source, 100% offline PDF suite with 38 tools.\nIncludes native URL-to-PDF capture, Windows Explorer right-click menu, per-word OCR, optional BYOK AI (or local Ollama), and zero task limits.',
+                'Free, open-source, 100% offline PDF suite with 38 tools.\nPart of the Husk · Folio · Cull suite.\nIncludes native URL-to-PDF capture, Windows Explorer right-click menu, per-word OCR, optional BYOK AI (or local Ollama), and zero task limits.',
             }),
         },
       ],

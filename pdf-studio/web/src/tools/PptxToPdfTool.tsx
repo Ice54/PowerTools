@@ -53,7 +53,7 @@ export const PptxToPdfTool: React.FC<{ onDone: (fileName: string, summary: strin
         <button
           disabled={busy}
           onClick={handleConvert}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-orange-600 disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Presentation className="h-4 w-4" />}
           {busy ? `${status} (${progress}%)` : 'Convert PowerPoint to PDF'}

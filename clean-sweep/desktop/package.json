@@ -1,12 +1,12 @@
 {
-  "name": "powertools-clean-sweep",
-  "productName": "CleanSweep",
+  "name": "powertools-cull",
+  "productName": "Cull",
   "version": "1.0.0",
-  "description": "Fast, modern desktop batch uninstaller with deep leftover scanning, registry cleanup, startup manager, and hunter mode.",
+  "description": "Fast, stripped-back desktop batch uninstaller with leftover scanning, install snapshots, startup manager, and Hunter Mode.",
   "homepage": "https://ice54.github.io/PowerTools/clean-sweep/",
   "author": "Ice54 <ice54@users.noreply.github.com>",
   "license": "MIT",
-  "desktopName": "clean-sweep",
+  "desktopName": "cull",
   "main": "main.js",
   "scripts": {
     "prepare:web": "npm --prefix ../web run build && node scripts/copy-web.js",
@@ -21,8 +21,8 @@
     "electron-builder": "^26.0.0"
   },
   "build": {
-    "appId": "com.powertools.cleansweep",
-    "productName": "CleanSweep",
+    "appId": "com.powertools.cull",
+    "productName": "Cull",
     "directories": {
       "output": "release"
     },

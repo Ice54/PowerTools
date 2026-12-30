@@ -776,8 +776,8 @@ export async function convertToPdfA(
   const nowIso = new Date().toISOString();
   const safeTitle = title || doc.getTitle() || 'Archival Document';
   doc.setTitle(safeTitle);
-  doc.setProducer('PowerTools PDF Studio (PDF/A Archival Export)');
-  doc.setCreator('PowerTools PDF Studio');
+  doc.setProducer('Folio (PDF/A Archival Export)');
+  doc.setCreator('Folio');
   doc.setModificationDate(new Date());
 
   const part = conformance[0];
@@ -797,7 +797,7 @@ export async function convertToPdfA(
     </rdf:Description>
     <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
       <xmp:ModifyDate>${nowIso}</xmp:ModifyDate>
-      <xmp:CreatorTool>PowerTools PDF Studio</xmp:CreatorTool>
+      <xmp:CreatorTool>Folio</xmp:CreatorTool>
     </rdf:Description>
   </rdf:RDF>
 </x:xmpmeta>

@@ -37,7 +37,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   minimizeToTray: true,
   restoreLastSession: true,
   defaultScanDepth: 'moderate',
-  backupLocation: '~/Documents/CleanSweep Backups',
+  backupLocation: '~/Documents/Cull Backups',
   offlineMode: true,
   notificationsEnabled: true,
   notifyBatchDone: true,
@@ -317,14 +317,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div>
                 <h2 className="text-base font-semibold text-ink">Startup & Window Behavior</h2>
                 <p className="mt-1 text-xs text-ink-muted">
-                  Configure how CleanSweep behaves when launching or closing the desktop window.
+                  Configure how Cull behaves when launching or closing the desktop window.
                 </p>
               </div>
               <div className="divide-y divide-line rounded-xl border border-line bg-panel px-5 py-1">
                 <SwitchRow
                   id="set-login"
                   label="Launch at system login"
-                  description="Start CleanSweep quietly in the background when you sign in to your desktop."
+                  description="Start Cull quietly in the background when you sign in to your desktop."
                   checked={settings.launchAtLogin}
                   onChange={(v) => onUpdate({ launchAtLogin: v })}
                 />

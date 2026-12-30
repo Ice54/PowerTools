@@ -2,45 +2,266 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ============================================================================
+   Folio — Neutral Slate & Charcoal Theme (Shared with Cull & Husk)
+   Calm, grounded, minimalist desktop essence: alabaster paper in light mode,
+   matte obsidian charcoal in dark mode, pewter-slate accent, and muted crimson
+   strictly reserved for destructive actions (remove / clear / redact).
+   ============================================================================ */
+
+:root {
+  /* Crisp Neutral Paper Scale (Light) */
+  --gray-1: oklch(0.978 0.002 245);   /* Main canvas — clean alabaster */
+  --gray-2: oklch(0.952 0.003 245);   /* Sidebar — soft light grey */
+  --gray-3: oklch(0.992 0.001 245);   /* Panels / cards */
+  --gray-4: oklch(0.930 0.004 245);   /* Hover fill */
+  --gray-5: oklch(0.896 0.005 245);   /* Active / pressed fill */
+  --gray-6: oklch(0.872 0.005 245);   /* Hairline divider */
+  --gray-7: oklch(0.760 0.006 245);   /* Control border */
+  --gray-8: oklch(0.608 0.008 245);   /* Strong hover border */
+  --gray-11: oklch(0.438 0.008 245);  /* Secondary text */
+  --gray-12: oklch(0.195 0.008 245);  /* Primary ink — deep graphite */
+
+  /* Default Accent: Surgical Slate / Pewter */
+  --accent-solid: oklch(0.385 0.052 240);
+  --accent-hover: oklch(0.325 0.052 240);
+  --accent-soft: oklch(0.932 0.014 240);
+  --accent-soft-hover: oklch(0.894 0.020 240);
+  --accent-border: oklch(0.715 0.036 240);
+  --accent-text: oklch(0.315 0.050 240);
+  --on-accent: oklch(0.985 0.003 240);
+
+  /* Semantic Status Roles (Light) */
+  --success-solid: oklch(0.440 0.055 240);
+  --success-soft: oklch(0.936 0.014 240);
+  --success-text: oklch(0.355 0.048 240);
+
+  --warning-solid: oklch(0.540 0.095 78);
+  --warning-soft: oklch(0.946 0.024 82);
+  --warning-text: oklch(0.405 0.085 74);
+
+  /* Muted Crimson (destructive actions) */
+  --danger-solid: oklch(0.485 0.160 18);
+  --danger-hover: oklch(0.425 0.160 18);
+  --danger-soft: oklch(0.940 0.028 18);
+  --danger-border: oklch(0.745 0.085 18);
+  --danger-text: oklch(0.420 0.145 18);
+  --on-danger: oklch(0.986 0.004 18);
+
+  /* Semantic Roles */
+  --surface-canvas: var(--gray-1);
+  --surface-chrome: var(--gray-2);
+  --surface-panel: var(--gray-3);
+  --surface-elevated: oklch(0.996 0.001 245);
+  --surface-hover: var(--gray-4);
+  --surface-active: var(--gray-5);
+  --border-subtle: var(--gray-6);
+  --border-control: var(--gray-7);
+  --border-strong: var(--gray-8);
+  --text-primary: var(--gray-12);
+  --text-secondary: var(--gray-11);
+  --text-muted: oklch(0.495 0.007 245);
+  --focus-ring: var(--accent-solid);
+}
+
+.dark {
+  /* Matte Obsidian Charcoal Scale (Dark) */
+  --gray-1: oklch(0.162 0.004 245);   /* Main canvas */
+  --gray-2: oklch(0.142 0.004 245);   /* Sidebar */
+  --gray-3: oklch(0.194 0.005 245);   /* Panels / cards */
+  --gray-4: oklch(0.232 0.006 245);   /* Hover fill */
+  --gray-5: oklch(0.268 0.006 245);   /* Active / pressed fill */
+  --gray-6: oklch(0.282 0.006 245);   /* Hairline divider */
+  --gray-7: oklch(0.372 0.008 245);   /* Control border */
+  --gray-8: oklch(0.488 0.009 245);   /* Strong hover border */
+  --gray-11: oklch(0.738 0.006 245);  /* Secondary text — cool ash */
+  --gray-12: oklch(0.930 0.004 245);  /* Primary ink — soft silver white */
+
+  /* Default Dark Accent: Surgical Slate / Pewter */
+  --accent-solid: oklch(0.745 0.048 238);
+  --accent-hover: oklch(0.805 0.048 238);
+  --accent-soft: color-mix(in oklch, oklch(0.745 0.048 238) 13%, transparent);
+  --accent-soft-hover: color-mix(in oklch, oklch(0.745 0.048 238) 20%, transparent);
+  --accent-border: color-mix(in oklch, oklch(0.745 0.048 238) 38%, transparent);
+  --accent-text: oklch(0.825 0.044 238);
+  --on-accent: oklch(0.165 0.015 240);
+
+  /* Semantic Status Roles (Dark) */
+  --success-solid: oklch(0.745 0.048 238);
+  --success-soft: color-mix(in oklch, oklch(0.745 0.048 238) 13%, transparent);
+  --success-text: oklch(0.820 0.042 238);
+
+  --warning-solid: oklch(0.765 0.092 80);
+  --warning-soft: color-mix(in oklch, oklch(0.765 0.092 80) 13%, transparent);
+  --warning-text: oklch(0.825 0.085 82);
+
+  /* Muted Crimson (destructive actions) */
+  --danger-solid: oklch(0.625 0.160 18);
+  --danger-hover: oklch(0.680 0.160 18);
+  --danger-soft: color-mix(in oklch, oklch(0.625 0.160 18) 14%, transparent);
+  --danger-border: color-mix(in oklch, oklch(0.625 0.160 18) 42%, transparent);
+  --danger-text: oklch(0.775 0.135 18);
+  --on-danger: oklch(0.980 0.004 18);
+
+  --surface-elevated: oklch(0.222 0.005 245);
+  --text-muted: oklch(0.612 0.006 245);
+  --focus-ring: var(--accent-solid);
+}
+
+@theme inline {
+  --font-sans: "Segoe UI Variable Text", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Semantic tokens matching Cull & Husk */
+  --color-canvas: var(--surface-canvas);
+  --color-chrome: var(--surface-chrome);
+  --color-panel: var(--surface-panel);
+  --color-elevated: var(--surface-elevated);
+  --color-hover: var(--surface-hover);
+  --color-active: var(--surface-active);
+
+  --color-line: var(--border-subtle);
+  --color-line-control: var(--border-control);
+  --color-line-strong: var(--border-strong);
+
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+
+  --color-accent: var(--accent-solid);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-hover: var(--accent-soft-hover);
+  --color-accent-line: var(--accent-border);
+  --color-accent-ink: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+
+  --color-success: var(--success-solid);
+  --color-success-soft: var(--success-soft);
+  --color-success-ink: var(--success-text);
+
+  --color-warning: var(--warning-solid);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-ink: var(--warning-text);
+
+  --color-danger: var(--danger-solid);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-border);
+  --color-danger-ink: var(--danger-text);
+  --color-on-danger: var(--on-danger);
+
+  /* Remap legacy slate -> matte neutral obsidian/alabaster so all 38 tools match automatically */
+  --color-slate-50: oklch(0.978 0.002 245);
+  --color-slate-100: oklch(0.945 0.003 245);
+  --color-slate-200: oklch(0.872 0.005 245);
+  --color-slate-300: oklch(0.760 0.006 245);
+  --color-slate-400: oklch(0.612 0.006 245);
+  --color-slate-500: oklch(0.515 0.007 245);
+  --color-slate-600: oklch(0.425 0.008 245);
+  --color-slate-700: oklch(0.352 0.007 245);
+  --color-slate-800: oklch(0.268 0.006 245);
+  --color-slate-900: oklch(0.194 0.005 245);
+  --color-slate-950: oklch(0.142 0.004 245);
+
+  /* Remap legacy rose primary CTA ramp -> calm pewter-slate across all 38 tools */
+  --color-rose-50: oklch(0.955 0.009 240);
+  --color-rose-100: oklch(0.918 0.015 240);
+  --color-rose-200: oklch(0.840 0.022 240);
+  --color-rose-300: oklch(0.735 0.032 240);
+  --color-rose-400: oklch(0.640 0.042 239);
+  --color-rose-500: oklch(0.525 0.050 239);
+  --color-rose-600: oklch(0.445 0.054 239);
+  --color-rose-700: oklch(0.380 0.054 239);
+  --color-rose-800: oklch(0.320 0.048 240);
+  --color-rose-900: oklch(0.265 0.036 240);
+  --color-rose-950: oklch(0.210 0.026 240);
+
+  /* Calm emerald status messages inside individual tools -> pewter-slate */
+  --color-emerald-50: oklch(0.952 0.009 240);
+  --color-emerald-100: oklch(0.912 0.014 240);
+  --color-emerald-200: oklch(0.830 0.020 240);
+  --color-emerald-300: oklch(0.785 0.038 238);
+  --color-emerald-400: oklch(0.720 0.044 238);
+  --color-emerald-500: oklch(0.600 0.048 238);
+  --color-emerald-600: oklch(0.460 0.050 239);
+  --color-emerald-700: oklch(0.380 0.048 239);
+  --color-emerald-800: oklch(0.310 0.038 240);
+  --color-emerald-900: oklch(0.255 0.030 240);
+  --color-emerald-950: oklch(0.205 0.022 240);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    color: var(--text-primary);
+    background-color: var(--surface-canvas);
   }
 
   body {
-    @apply min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+    margin: 0;
+    color: var(--text-primary);
+    background-color: var(--surface-canvas);
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+
+  ::selection {
+    background: var(--accent-soft-hover);
+    color: var(--text-primary);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 }
 
-/* Custom sleek scrollbars */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-active-rail {
+  box-shadow: inset 2px 0 0 var(--accent-solid);
+}
+
+/* Custom sleek scrollbars (matching Cull) */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
-  border-radius: 9999px;
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2.5px solid transparent;
+  background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.65);
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(71, 85, 105, 0.65);
-}
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.85);
+  background: var(--text-muted);
+  border: 2.5px solid transparent;
+  background-clip: content-box;
 }
 
 /* Subtle dot pattern for canvas workspaces */
 .workspace-grid {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in oklch, var(--text-muted) 24%, transparent) 1px, transparent 1px);
   background-size: 18px 18px;
-}
-.dark .workspace-grid {
-  background-image: radial-gradient(rgba(71, 85, 105, 0.28) 1px, transparent 1px);
 }

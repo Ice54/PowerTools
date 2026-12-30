@@ -100,7 +100,7 @@ export const TranslateTool: React.FC<{ onDone: (fileName: string, summary: strin
           <button
             disabled={busy || !isAIConfigured(aiCfg)}
             onClick={handleTranslate}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-accent px-6 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Languages className="h-4 w-4" />}
             {busy ? `${status} (${progress}%)` : `Translate to ${targetLang}`}

@@ -1,6 +1,6 @@
-# CleanSweep — Batch Uninstaller & Leftover Cleaner
+# Cull — Batch Uninstaller & Leftover Cleaner
 
-A modern, privacy-first alternative to Revo Uninstaller built inside the **PowerTools** monorepo. Features a clean dual-theme desktop interface, **multi-app batch uninstall pipelines**, deep leftover scanning (files, folders, caches, and registry entries), startup management, junk cleanup, Hunter Mode, and backup/audit logs.
+Formerly CleanSweep. A stripped-back, privacy-first uninstaller built inside the **PowerTools** suite alongside **Husk** and **Folio**. Features **multi-app batch uninstall pipelines**, leftover scanning (files, folders, caches, and registry entries), pre/post install snapshots, startup management, junk cleanup, Hunter Mode, and backup/audit logs.
 
 ## Structure
 

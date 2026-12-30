@@ -20,7 +20,7 @@ function createWindow() {
     height: 880,
     minWidth: 1020,
     minHeight: 640,
-    title: 'CleanSweep — PowerTools',
+    title: 'Cull',
     backgroundColor: '#131416',
     autoHideMenuBar: true,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
@@ -29,6 +29,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      additionalArguments: [`--cs-version=${app.getVersion()}`],
     },
   });
 
@@ -78,14 +79,14 @@ function createWindow() {
           click: () => shell.openExternal('https://github.com/Ice54/PowerTools'),
         },
         {
-          label: 'About CleanSweep',
+          label: 'About Cull',
           click: () =>
             dialog.showMessageBox(mainWin, {
               type: 'info',
-              title: 'About CleanSweep',
-              message: 'PowerTools CleanSweep v1.0.0',
+              title: 'About Cull',
+              message: `Cull v${app.getVersion()}`,
               detail:
-                'Free, open-source desktop batch uninstaller with deep leftover scanning, install snapshots, startup management, and Hunter Mode.\n100% local — no telemetry or cloud uploads.',
+                'Free, open-source desktop batch uninstaller with leftover scanning, install snapshots, startup management, and Hunter Mode.\n100% local — no telemetry or cloud uploads.',
             }),
         },
       ],
@@ -111,7 +112,7 @@ function createHunterOverlay() {
     alwaysOnTop: true,
     skipTaskbar: true,
     backgroundColor: '#1b1d20',
-    title: 'CleanSweep Hunter',
+    title: 'Cull Hunter',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

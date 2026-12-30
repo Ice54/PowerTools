@@ -67,17 +67,17 @@ export const AISettingsPanel: React.FC<AISettingsPanelProps> = ({
   };
 
   return (
-    <div className={`rounded-2xl border border-indigo-200 bg-indigo-50/50 ${compact ? 'p-4' : 'p-5'} dark:border-indigo-900/70 dark:bg-indigo-950/25`}>
+    <div className={`rounded-md border border-line bg-chrome/60 ${compact ? 'p-4' : 'p-5'}`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-indigo-900 dark:text-indigo-200">
-          <KeyRound className="h-4 w-4" />
+        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+          <KeyRound className="h-4 w-4 text-ink-secondary" />
           Optional BYOK AI Settings (Zero Server — Your Key Stays Local)
         </div>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+          className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${
             configured
-              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-              : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+              ? 'border-accent-line bg-accent-soft text-accent-ink'
+              : 'border-line bg-panel text-ink-muted'
           }`}
         >
           {configured ? `Ready (${config.provider})` : 'Not Configured'}
@@ -93,10 +93,10 @@ export const AISettingsPanel: React.FC<AISettingsPanelProps> = ({
           <button
             key={p.id}
             onClick={() => switchProvider(p.id)}
-            className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition ${
               config.provider === p.id
-                ? 'bg-indigo-600 text-white'
-                : 'border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+                ? 'bg-accent text-on-accent'
+                : 'border border-line bg-panel text-ink-secondary hover:text-ink'
             }`}
           >
             {p.id === 'custom' && <Server className="h-3 w-3" />}
@@ -160,7 +160,7 @@ export const AISettingsPanel: React.FC<AISettingsPanelProps> = ({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           onClick={handleSave}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
           {savedFlag ? 'Saved Locally!' : 'Save Key Locally'}
@@ -168,7 +168,7 @@ export const AISettingsPanel: React.FC<AISettingsPanelProps> = ({
         {configured && (
           <button
             onClick={handleClear}
-            className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:bg-slate-900"
+            className="inline-flex items-center gap-1 rounded-md border border-danger-line bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger-ink hover:bg-danger/15"
           >
             <Trash2 className="h-3.5 w-3.5" /> Clear Key
           </button>
