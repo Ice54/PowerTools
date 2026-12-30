@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, type-check, and syntax verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify desktop script syntax and manifests
+        run: |
+          node --check pdf-studio/desktop/main.js
+          node --check pdf-studio/desktop/preload.js
+          node --check pdf-studio/desktop/scripts/copy-web.js
+          node --check clean-sweep/desktop/main.js
+          node --check clean-sweep/desktop/preload.js
+          node --check clean-sweep/desktop/scripts/copy-web.js
+          node -e "for (const p of ['package.json','pdf-studio/web/package.json','pdf-studio/desktop/package.json','clean-sweep/web/package.json','clean-sweep/desktop/package.json']) JSON.parse(require('fs').readFileSync(p, 'utf8'));"
+
+      - name: Install, lint, and build Folio (pdf-studio/web)
+        working-directory: pdf-studio/web
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run lint
+          npm run build
+
+      - name: Stage Folio desktop bundle
+        working-directory: pdf-studio/desktop
+        run: node scripts/copy-web.js
+
+      - name: Install, lint, and build Cull (clean-sweep/web)
+        working-directory: clean-sweep/web
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run lint
+          npm run build
+
+      - name: Stage Cull desktop bundle
+        working-directory: clean-sweep/desktop
+        run: node scripts/copy-web.js
+
+      - name: Audit production web dependencies
+        run: |
+          npm --prefix pdf-studio/web audit --omit=dev || true
+          npm --prefix clean-sweep/web audit --omit=dev || true

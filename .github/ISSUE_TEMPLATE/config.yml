@@ -1,0 +1,17 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Launch Web Apps
+    url: https://ice54.github.io/PowerTools/
+    about: Use Folio or preview Cull directly in your browser.
+  - name: Download Desktop Releases
+    url: https://github.com/Ice54/PowerTools/releases
+    about: Get Windows, macOS, and Linux installers or nightly builds.
+  - name: Read the documentation
+    url: https://github.com/Ice54/PowerTools#readme
+    about: Features, architecture, local build commands, and privacy guarantees.
+  - name: Companion utility — Husk
+    url: https://github.com/Ice54/Husk
+    about: Visit the separate Husk repository for local PC game, save, emulator, and clip backups.
+  - name: Report a security vulnerability
+    url: https://github.com/Ice54/PowerTools/security/advisories/new
+    about: Report security issues privately. Please do not open a public issue.

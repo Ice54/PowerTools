@@ -18,6 +18,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-cull-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-desktop:
     strategy:
@@ -25,12 +29,19 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Verify desktop script syntax
+        run: |
+          node --check clean-sweep/desktop/main.js
+          node --check clean-sweep/desktop/preload.js
+          node --check clean-sweep/desktop/scripts/copy-web.js
 
       - name: Sync package versions when releasing a version tag
         env:
@@ -58,11 +69,12 @@ jobs:
             fi
           fi
 
-      - name: Install & build Cull web app
+      - name: Install, lint, and build Cull web app
         working-directory: clean-sweep/web
         shell: bash
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run lint
           npm run build
 
       - name: Install desktop dependencies & copy web bundle
@@ -100,10 +112,12 @@ jobs:
             clean-sweep/desktop/release/*.AppImage
             clean-sweep/desktop/release/*.deb
           if-no-files-found: warn
+          retention-days: 14
 
   publish-release:
     needs: build-desktop
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Download all built installer artifacts
         uses: actions/download-artifact@v4
@@ -112,7 +126,7 @@ jobs:
           pattern: clean-sweep-*
           merge-multiple: true
 
-      - name: Create GitHub Release and upload installers
+      - name: Generate SHA-256 checksums and publish release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -137,6 +151,11 @@ jobs:
             exit 1
           fi
 
+          (cd release-files && sha256sum *.exe *.dmg *.zip *.AppImage *.deb 2>/dev/null > Cull-SHA256SUMS.txt || true)
+          if [ -s release-files/Cull-SHA256SUMS.txt ]; then
+            FILES+=(release-files/Cull-SHA256SUMS.txt)
+          fi
+
           IS_NIGHTLY=false
           if [ "$TAG_NAME" = "clean-sweep-nightly" ]; then
             IS_NIGHTLY=true
@@ -144,16 +163,18 @@ jobs:
             NOTES="Rolling preview build from the latest commit on main touching clean-sweep. For versioned releases, download a clean-sweep-v* release."
           else
             TITLE="Cull ${TAG_NAME#clean-sweep-}"
-            NOTES="Cross-platform desktop installers for Cull (Windows NSIS & portable, macOS DMG/ZIP, Linux AppImage & DEB)."
+            NOTES="Cross-platform desktop installers for Cull (Windows NSIS & portable, macOS DMG/ZIP, Linux AppImage & DEB) with SHA-256 checksums."
           fi
 
           if ! gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
-            CREATE_ARGS=(--repo "$REPO" --title "$TITLE" --notes "$NOTES")
+            CREATE_ARGS=(--repo "$REPO" --title "$TITLE")
             if [ "$REF_TYPE" != "tag" ]; then
               CREATE_ARGS+=(--target main)
             fi
             if [ "$IS_NIGHTLY" = true ]; then
-              CREATE_ARGS+=(--prerelease --latest=false)
+              CREATE_ARGS+=(--prerelease --latest=false --notes "$NOTES")
+            else
+              CREATE_ARGS+=(--generate-notes --notes "$NOTES")
             fi
             gh release create "$TAG_NAME" "${CREATE_ARGS[@]}"
           fi

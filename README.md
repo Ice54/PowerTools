@@ -1,49 +1,82 @@
-# Husk · Folio · Cull
+<div align="center">
+  <img src="docs/assets/logo.svg" alt="PowerTools logo" width="88" height="88" />
+  <h1>Husk · Folio · Cull</h1>
+  <p><strong>Quiet, local-first web and desktop utilities.</strong><br />
+  No accounts, no daily task limits, no paywalls, and no cloud uploads.</p>
+  <p>
+    <a href="https://github.com/Ice54/PowerTools/actions/workflows/ci.yml"><img src="https://github.com/Ice54/PowerTools/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+    <a href="https://github.com/Ice54/PowerTools/actions/workflows/pages.yml"><img src="https://github.com/Ice54/PowerTools/actions/workflows/pages.yml/badge.svg?branch=main" alt="Pages status" /></a>
+    <a href="https://github.com/Ice54/PowerTools/releases"><img src="https://img.shields.io/badge/Folio-v1.1.0-a6b7c8?labelColor=131416" alt="Folio v1.1.0" /></a>
+    <a href="https://github.com/Ice54/PowerTools/releases"><img src="https://img.shields.io/badge/Cull-v1.0.0-a6b7c8?labelColor=131416" alt="Cull v1.0.0" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/Ice54/PowerTools?color=a6b7c8&labelColor=131416" alt="MIT license" /></a>
+    <img src="https://img.shields.io/badge/platform-Win%20%7C%20macOS%20%7C%20Linux-2a2d33?labelColor=131416" alt="Windows, macOS, and Linux" />
+  </p>
+  <img src="docs/assets/banner.svg" alt="Husk · Folio · Cull banner" width="100%" />
+</div>
 
-Free, open-source, local-first desktop and web utilities with **no accounts, no daily limits, no paywalls, and no cloud uploads**.
+## Suite Overview
 
-🌐 **Live Website (GitHub Pages):** https://ice54.github.io/PowerTools/  
-📦 **Desktop Downloads (Releases):** https://github.com/Ice54/PowerTools/releases
+- **Website:** https://ice54.github.io/PowerTools/
+- **Desktop Downloads & Checksums:** https://github.com/Ice54/PowerTools/releases
+
+| Utility | Repository / Folder | Web App | Desktop App | Summary |
+| :--- | :--- | :--- | :--- | :--- |
+| **Folio** | [`pdf-studio/`](./pdf-studio/) | [Launch →](https://ice54.github.io/PowerTools/pdf-studio/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | **38-tool offline PDF suite** (`v1.1.0`): PowerPoint/Word/Excel/URL/PDF-A conversion, N-Up, Grayscale, max-size split, per-word OCR, optional BYOK AI (or local Ollama) Translate &amp; Chat, Windows Explorer right-click menu, workflows, and reader. |
+| **Cull** | [`clean-sweep/`](./clean-sweep/) | [Launch →](https://ice54.github.io/PowerTools/clean-sweep/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | **Focused batch uninstaller** (`v1.0.0`): Multi-app removal queue, Store/AppX/Brew/Flatpak detection, deep leftover scanner, drag-and-drop uninstall, install monitor snapshots, floating crosshair overlay, startup manager, and junk cleaner. |
+| **Husk** | [`Ice54/Husk`](https://github.com/Ice54/Husk) | — | [Releases →](https://github.com/Ice54/Husk/releases) | **Game &amp; save backup** (companion repo): Versioned plain-folder backups for PC games, saves, emulators, ROMs, and clips with SHA-256 verification and restore previews. |
 
 ---
 
-## Included Tools
+## Release & Verification Guarantees
 
-| Tool | Location | Web App | Desktop App | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| **Husk** | [`Ice54/Husk`](https://github.com/Ice54/Husk) | — | [Releases →](https://github.com/Ice54/Husk/releases) | Companion utility maintained in its own repository, sharing the same restrained local-first design language. |
-| **Folio** | [`pdf-studio/`](./pdf-studio/) | [Launch →](https://ice54.github.io/PowerTools/pdf-studio/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | Complete **38-tool PDF suite** (`v1.1.0`) — PowerPoint/Word/Excel/URL/PDF-A conversion, N-Up, Grayscale, max-size split, per-word OCR, optional BYOK AI (or local Ollama) Translate &amp; Chat, Windows right-click menu, zero login, zero daily limits. |
-| **Cull** | [`clean-sweep/`](./clean-sweep/) | [Launch →](https://ice54.github.io/PowerTools/clean-sweep/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | Focused uninstaller with **batch removal**, Store/AppX/Brew/Flatpak support, deep leftover scanning, drag-and-drop uninstall, install monitor snapshots, floating crosshair overlay, startup manager, and junk cleaner. |
+- **100% local execution:** Folio processes documents inside WebAssembly and JavaScript without uploading files. Optional AI features in Folio call only the provider endpoint or local Ollama server you configure.
+- **Sandboxed Electron wrappers:** Desktop apps enforce `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true` with narrow preload bridges.
+- **Automated cross-platform builds:** GitHub Actions validates TypeScript, lint, and Electron script syntax on every push (`ci.yml`), builds Windows (`.exe` NSIS + portable), macOS (`.dmg` + `.zip`), and Linux (`.AppImage` + `.deb`) installers, and attaches `Folio-SHA256SUMS.txt` / `Cull-SHA256SUMS.txt` checksums to releases.
+- **Nightly & versioned tags:** Pushes to `main` touching either tool publish rolling `-nightly` prereleases, while `pdf-studio-v*` and `clean-sweep-v*` tags create immutable versioned releases.
 
 ---
 
 ## Repository Structure
 
-Folder paths (`pdf-studio/`, `clean-sweep/`) and release tag prefixes (`pdf-studio-v*`, `clean-sweep-v*`) stay stable to preserve links and update history.
+Folder paths (`pdf-studio/`, `clean-sweep/`) and git tag prefixes (`pdf-studio-v*`, `clean-sweep-v*`) stay stable to preserve links and release history.
 
 ```text
 PowerTools/
-├── .github/workflows/
-│   ├── pages.yml                    # Builds portal + tools and deploys GitHub Pages
-│   ├── release-pdf-studio.yml       # Folio: nightly + versioned Win/macOS/Linux builds
-│   └── release-clean-sweep.yml      # Cull: nightly + versioned Win/macOS/Linux builds
-├── portal/
-│   └── index.html                   # Husk · Folio · Cull hub (ice54.github.io/PowerTools/)
+├── .github/
+│   ├── ISSUE_TEMPLATE/              # Bug & feature templates + security advisory links
+│   ├── PULL_REQUEST_TEMPLATE.md     # PR verification checklist
+│   └── workflows/
+│       ├── ci.yml                   # Syntax checks, TS lint, web builds, and npm audit
+│       ├── pages.yml                # Builds portal + Folio + Cull for GitHub Pages
+│       ├── release-pdf-studio.yml   # Folio nightly & tagged Win/macOS/Linux releases + SHA-256
+│       └── release-clean-sweep.yml  # Cull nightly & tagged Win/macOS/Linux releases + SHA-256
+├── docs/assets/                     # Suite logo & banner SVG assets
+├── portal/                          # Landing site deployed to ice54.github.io/PowerTools/
 ├── pdf-studio/
 │   ├── web/                         # Folio React + TypeScript + Vite web app (38 tools)
-│   ├── desktop/                     # Folio Electron app + right-click menu + URL->PDF
-│   └── README.md                    # Complete Folio documentation
+│   ├── desktop/                     # Folio Electron wrapper + right-click menu + URL->PDF
+│   └── README.md                    # Complete Folio tool reference
 ├── clean-sweep/
-│   ├── web/                         # Cull React + TypeScript + Vite web UI
-│   ├── desktop/                     # Cull Electron desktop app
+│   ├── web/                         # Cull React + TypeScript + Vite desktop UI
+│   ├── desktop/                     # Cull Electron uninstaller + leftover scanner
 │   └── README.md                    # Complete Cull documentation
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── SECURITY.md
 └── README.md
 ```
 
-## Privacy Guarantee
+---
 
-All core operations run **100% locally** inside your browser or desktop app. Your files never leave your computer.
+## Quick Development Commands
 
-## License
+```bash
+# Folio web UI (pdf-studio/web)
+cd pdf-studio/web && npm install && npm run lint && npm run build
 
-MIT
+# Cull web UI (clean-sweep/web)
+cd clean-sweep/web && npm install && npm run lint && npm run build
+```
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for desktop packaging instructions and [`SECURITY.md`](SECURITY.md) for private vulnerability reporting.

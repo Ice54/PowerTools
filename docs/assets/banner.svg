@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 300" role="img" aria-label="PowerTools — Husk, Folio, and Cull suite">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#131416" />
+      <stop offset="1" stop-color="#17191c" />
+    </linearGradient>
+    <radialGradient id="pewter" cx="0.86" cy="0.18" r="0.55">
+      <stop offset="0" stop-color="#a6b7c8" stop-opacity="0.11" />
+      <stop offset="1" stop-color="#a6b7c8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="300" rx="16" fill="url(#bg)" />
+  <rect width="1280" height="300" rx="16" fill="url(#pewter)" />
+  <rect x="0.75" y="0.75" width="1278.5" height="298.5" rx="15.25" fill="none" stroke="#2a2d33" stroke-width="1.5" />
+
+  <g transform="translate(64 88)">
+    <rect width="124" height="124" rx="22" fill="#191b1e" stroke="#2f333a" stroke-width="1.5" />
+    <rect x="28" y="31" width="16" height="62" rx="4" fill="#525c68" />
+    <rect x="54" y="31" width="16" height="62" rx="4" fill="#a6b7c8" />
+    <rect x="80" y="31" width="16" height="42" rx="4" fill="#e8eaed" />
+    <rect x="80" y="79" width="16" height="14" rx="4" fill="#b5545c" />
+  </g>
+
+  <text x="224" y="136" fill="#e8eaed" font-family="'Segoe UI Variable Display','Plus Jakarta Sans','Segoe UI',sans-serif" font-size="58" font-weight="700" letter-spacing="-1.6">Husk · Folio · Cull</text>
+  <text x="226" y="178" fill="#9ea5b0" font-family="'Segoe UI Variable Text','Plus Jakarta Sans','Segoe UI',sans-serif" font-size="22">Quiet, local-first desktop and web utilities with zero accounts or limits.</text>
+
+  <g transform="translate(226 212)" font-family="'JetBrains Mono','Cascadia Mono',ui-monospace,monospace" font-size="14" fill="#a6b7c8">
+    <text x="0" y="0">FOLIO · 38 PDF Tools (Web + Desktop)</text>
+    <text x="355" y="0" fill="#5c626d">|</text>
+    <text x="380" y="0">CULL · Batch Uninstaller &amp; Cleaner</text>
+    <text x="705" y="0" fill="#5c626d">|</text>
+    <text x="730" y="0">HUSK · Game &amp; Save Backup</text>
+  </g>
+</svg>

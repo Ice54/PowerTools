@@ -21,7 +21,9 @@ concurrency:
 
 jobs:
   build:
+    name: Build portal, Folio, and Cull
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -29,16 +31,18 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install & build PDF Studio web app
+      - name: Install, lint, and build Folio web app
         working-directory: pdf-studio/web
         run: |
-          npm install
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run lint
           npm run build
 
-      - name: Install & build CleanSweep web app
+      - name: Install, lint, and build Cull web app
         working-directory: clean-sweep/web
         run: |
-          npm install
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run lint
           npm run build
 
       - name: Assemble Pages site
