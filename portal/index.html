@@ -302,8 +302,31 @@
         background: var(--hover);
       }
 
+      .hero-direct {
+        margin-top: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        font-size: 0.8rem;
+        color: var(--ink-muted);
+      }
+
+      .hero-direct a {
+        color: var(--accent-ink);
+        font-weight: 500;
+        border-bottom: 1px solid transparent;
+        transition: color 150ms, border-color 150ms;
+        white-space: nowrap;
+      }
+
+      .hero-direct a:hover {
+        color: var(--ink);
+        border-bottom-color: var(--accent-line);
+      }
+
       .hero-meta-line {
-        margin-top: 22px;
+        margin-top: 14px;
         font-size: 0.78rem;
         color: var(--ink-muted);
       }
@@ -731,6 +754,96 @@
         font-weight: 600;
       }
 
+      /* Direct Desktop Download Matrix */
+      .dl-section {
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .dl-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        font-size: 0.76rem;
+        color: var(--ink-muted);
+      }
+
+      .dl-head strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .dl-head-links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .dl-head-links a {
+        color: var(--accent-ink);
+        border-bottom: 1px solid transparent;
+        transition: border-color 150ms, color 150ms;
+      }
+
+      .dl-head-links a:hover {
+        color: var(--ink);
+        border-bottom-color: var(--accent-line);
+      }
+
+      .dl-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        overflow: hidden;
+        background: var(--canvas);
+      }
+
+      .dl-col {
+        padding: 12px 14px;
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .dl-col:last-child {
+        border-right: 0;
+      }
+
+      .dl-os {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--ink-muted);
+      }
+
+      .dl-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+      }
+
+      .dl-link {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--accent-ink);
+        border-bottom: 1px solid transparent;
+        transition: color 150ms, border-color 150ms;
+        white-space: nowrap;
+      }
+
+      .dl-link:hover {
+        color: var(--ink);
+        border-bottom-color: var(--line-strong);
+      }
+
       /* Architecture Pillars */
       .pillars {
         display: grid;
@@ -841,6 +954,16 @@
         .tool-list {
           grid-template-columns: 1fr;
         }
+        .dl-grid {
+          grid-template-columns: 1fr;
+        }
+        .dl-col {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .dl-col:last-child {
+          border-bottom: 0;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -888,6 +1011,24 @@
             <div class="hero-actions">
               <a class="btn-primary" href="./pdf-studio/">Launch Folio Web</a>
               <a class="btn-secondary" href="./clean-sweep/">Open Cull Preview</a>
+            </div>
+            <div class="hero-direct" aria-label="Direct desktop downloads">
+              <span>Desktop installers:</span>
+              <a
+                id="heroFolioDl"
+                href="https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-Setup-win-x64.exe"
+                target="_blank"
+                rel="noreferrer"
+              >Folio v1.1.0 (.exe)</a>
+              <span aria-hidden="true">·</span>
+              <a
+                id="heroCullDl"
+                href="https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-Setup-win-x64.exe"
+                target="_blank"
+                rel="noreferrer"
+              >Cull v1.0.0 (.exe)</a>
+              <span aria-hidden="true">·</span>
+              <a href="#folio">All platforms ↓</a>
             </div>
             <p class="hero-meta-line">
               MIT licensed · Zero accounts · Zero server uploads · Windows, macOS &amp; Linux
@@ -963,15 +1104,49 @@
 
               <div class="tool-list" id="folioToolList"></div>
 
+              <div class="dl-section" aria-label="Folio desktop downloads">
+                <div class="dl-head">
+                  <span><strong>Direct Desktop Installers</strong> · <span class="mono">pdf-studio-v1.1.0</span></span>
+                  <div class="dl-head-links">
+                    <a href="https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-SHA256SUMS.txt" target="_blank" rel="noreferrer">SHA-256 Checksums</a>
+                    <a href="https://github.com/Ice54/PowerTools/releases/tag/pdf-studio-v1.1.0" target="_blank" rel="noreferrer">Release Notes →</a>
+                  </div>
+                </div>
+                <div class="dl-grid">
+                  <div class="dl-col">
+                    <span class="dl-os">Windows (x64)</span>
+                    <div class="dl-links">
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-Setup-win-x64.exe" target="_blank" rel="noreferrer">Setup (.exe)</a>
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-Portable-win-x64.exe" target="_blank" rel="noreferrer">Portable</a>
+                    </div>
+                  </div>
+                  <div class="dl-col">
+                    <span class="dl-os">macOS</span>
+                    <div class="dl-links">
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-mac.dmg" target="_blank" rel="noreferrer">Disk Image (.dmg)</a>
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-mac.zip" target="_blank" rel="noreferrer">Archive (.zip)</a>
+                    </div>
+                  </div>
+                  <div class="dl-col">
+                    <span class="dl-os">Linux (x64)</span>
+                    <div class="dl-links">
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-linux-x64.AppImage" target="_blank" rel="noreferrer">AppImage</a>
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-linux-x64.deb" target="_blank" rel="noreferrer">.deb Package</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div class="card-actions">
                 <a class="btn-primary" href="./pdf-studio/">Launch Folio Web</a>
                 <a
                   class="btn-secondary"
-                  href="https://github.com/Ice54/PowerTools/releases"
+                  id="folioDirectBtn"
+                  href="https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-Setup-win-x64.exe"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Desktop Installers
+                  Download Desktop (.exe)
                 </a>
                 <a
                   class="btn-secondary"
@@ -995,15 +1170,50 @@
                 <li><strong>Install monitor &amp; crosshair:</strong> Diff pre/post snapshots to capture new files and pick windows with Hunter Mode.</li>
                 <li><strong>Protected deletion:</strong> Moves leftovers to OS Trash by default and blocks system root paths.</li>
               </ul>
+
+              <div class="dl-section" aria-label="Cull desktop downloads">
+                <div class="dl-head">
+                  <span><strong>Direct Installers</strong> · <span class="mono">clean-sweep-v1.0.0</span></span>
+                  <div class="dl-head-links">
+                    <a href="https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-SHA256SUMS.txt" target="_blank" rel="noreferrer">SHA-256</a>
+                    <a href="https://github.com/Ice54/PowerTools/releases/tag/clean-sweep-v1.0.0" target="_blank" rel="noreferrer">Release →</a>
+                  </div>
+                </div>
+                <div class="dl-grid">
+                  <div class="dl-col">
+                    <span class="dl-os">Windows</span>
+                    <div class="dl-links">
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-Setup-win-x64.exe" target="_blank" rel="noreferrer">Setup (.exe)</a>
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-Portable-win-x64.exe" target="_blank" rel="noreferrer">Portable</a>
+                    </div>
+                  </div>
+                  <div class="dl-col">
+                    <span class="dl-os">macOS</span>
+                    <div class="dl-links">
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-mac.dmg" target="_blank" rel="noreferrer">.dmg</a>
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-mac.zip" target="_blank" rel="noreferrer">.zip</a>
+                    </div>
+                  </div>
+                  <div class="dl-col">
+                    <span class="dl-os">Linux</span>
+                    <div class="dl-links">
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-linux-x64.AppImage" target="_blank" rel="noreferrer">AppImage</a>
+                      <a class="dl-link" href="https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-linux-x64.deb" target="_blank" rel="noreferrer">.deb</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div class="card-actions">
                 <a class="btn-primary" href="./clean-sweep/">Open Web Preview</a>
                 <a
                   class="btn-secondary"
-                  href="https://github.com/Ice54/PowerTools/releases"
+                  id="cullDirectBtn"
+                  href="https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-Setup-win-x64.exe"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Download Desktop
+                  Download Desktop (.exe)
                 </a>
               </div>
             </article>
@@ -1090,6 +1300,34 @@
 
     <script>
       (function () {
+        var RELEASE_BASE = 'https://github.com/Ice54/PowerTools/releases/download/';
+        function detectOsKey() {
+          var hint = (
+            (navigator.userAgentData && navigator.userAgentData.platform) ||
+            navigator.platform ||
+            navigator.userAgent ||
+            ''
+          ).toLowerCase();
+          if (hint.indexOf('mac') !== -1) return 'mac';
+          if (hint.indexOf('linux') !== -1 && hint.indexOf('android') === -1) return 'linux';
+          return 'win';
+        }
+
+        var DIRECT = {
+          folio: {
+            win: { label: 'Download Windows (.exe)', url: RELEASE_BASE + 'pdf-studio-v1.1.0/Folio-Setup-win-x64.exe' },
+            mac: { label: 'Download macOS (.dmg)', url: RELEASE_BASE + 'pdf-studio-v1.1.0/Folio-mac.dmg' },
+            linux: { label: 'Download Linux (.AppImage)', url: RELEASE_BASE + 'pdf-studio-v1.1.0/Folio-linux-x64.AppImage' }
+          },
+          cull: {
+            win: { label: 'Download Windows (.exe)', url: RELEASE_BASE + 'clean-sweep-v1.0.0/Cull-Setup-win-x64.exe' },
+            mac: { label: 'Download macOS (.dmg)', url: RELEASE_BASE + 'clean-sweep-v1.0.0/Cull-mac.dmg' },
+            linux: { label: 'Download Linux (.AppImage)', url: RELEASE_BASE + 'clean-sweep-v1.0.0/Cull-linux-x64.AppImage' }
+          }
+        };
+
+        var osKey = detectOsKey();
+
         var APPS = {
           folio: {
             brand: 'Folio',
@@ -1114,8 +1352,8 @@
             ],
             primaryText: 'Launch Folio Web',
             primaryHref: './pdf-studio/',
-            secondaryText: 'Desktop Releases',
-            secondaryHref: 'https://github.com/Ice54/PowerTools/releases',
+            secondaryText: DIRECT.folio[osKey].label,
+            secondaryHref: DIRECT.folio[osKey].url,
             external: false
           },
           cull: {
@@ -1141,8 +1379,8 @@
             ],
             primaryText: 'Open Web Preview',
             primaryHref: './clean-sweep/',
-            secondaryText: 'Desktop Releases',
-            secondaryHref: 'https://github.com/Ice54/PowerTools/releases',
+            secondaryText: DIRECT.cull[osKey].label,
+            secondaryHref: DIRECT.cull[osKey].url,
             external: false
           },
           husk: {
@@ -1352,6 +1590,28 @@
           } catch (e) {}
           syncThemeLabel();
         });
+
+        var folioBtn = document.getElementById('folioDirectBtn');
+        var cullBtn = document.getElementById('cullDirectBtn');
+        var heroFolioEl = document.getElementById('heroFolioDl');
+        var heroCullEl = document.getElementById('heroCullDl');
+        var osExt = osKey === 'mac' ? '.dmg' : osKey === 'linux' ? '.AppImage' : '.exe';
+        if (folioBtn) {
+          folioBtn.textContent = DIRECT.folio[osKey].label;
+          folioBtn.href = DIRECT.folio[osKey].url;
+        }
+        if (cullBtn) {
+          cullBtn.textContent = DIRECT.cull[osKey].label;
+          cullBtn.href = DIRECT.cull[osKey].url;
+        }
+        if (heroFolioEl) {
+          heroFolioEl.textContent = 'Folio v1.1.0 (' + osExt + ')';
+          heroFolioEl.href = DIRECT.folio[osKey].url;
+        }
+        if (heroCullEl) {
+          heroCullEl.textContent = 'Cull v1.0.0 (' + osExt + ')';
+          heroCullEl.href = DIRECT.cull[osKey].url;
+        }
 
         renderApp('folio');
         renderCategory('organize');

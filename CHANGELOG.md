@@ -6,7 +6,7 @@ Notable changes across **Folio** (`pdf-studio/`), **Cull** (`clean-sweep/`), and
 
 ### Changed
 - Unified the **Husk · Folio · Cull** branding and matte obsidian / alabaster / pewter-slate design system across Folio, Cull, and the PowerTools portal website.
-- Added root CI validation (`ci.yml`), SHA-256 release checksums (`SHA256SUMS.txt`), rolling nightly + immutable tag releases, issue/PR templates, `SECURITY.md`, `CONTRIBUTING.md`, and `LICENSE` modeled after [`Ice54/Husk`](https://github.com/Ice54/Husk).
+- Added root CI validation (`ci.yml`), standardized desktop installer filenames, structured release tables with SHA-256 checksums (`SHA256SUMS.txt`), full versioned releases on `main` pushes, issue/PR templates, `SECURITY.md`, `CONTRIBUTING.md`, and `LICENSE` modeled after [`Ice54/Husk`](https://github.com/Ice54/Husk).
 - Removed Browser Extension Cleaner from Cull to keep the utility strictly focused on uninstallation and leftover cleanup.
 
 ## Folio v1.1.0 (`pdf-studio-v1.1.0`)

@@ -12,13 +12,15 @@
   <img src="../docs/assets/folio-banner.svg" alt="Folio banner" width="100%" />
 </div>
 
-## Quick Links
+## Quick Links & Direct Downloads
 
 | Surface | Link | Notes |
 | :--- | :--- | :--- |
 | **Web App** | [Launch Folio Online →](https://ice54.github.io/PowerTools/pdf-studio/) | Zero install — runs 100% inside your browser |
-| **Desktop App** | [GitHub Releases →](https://github.com/Ice54/PowerTools/releases) | Windows, macOS &amp; Linux + Explorer right-click menu + `URL → PDF` |
-| **Checksums** | `Folio-SHA256SUMS.txt` | Attached automatically on every release build |
+| **Windows (`x64`)** | [Setup (`.exe`)](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-Setup-win-x64.exe) · [Portable (`.exe`)](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-Portable-win-x64.exe) | Adds Windows Explorer right-click menu &amp; native `URL → PDF` |
+| **macOS** | [Disk Image (`.dmg`)](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-mac.dmg) · [Archive (`.zip`)](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-mac.zip) | Native desktop bundle + `.pdf` file association |
+| **Linux (`x64`)** | [AppImage](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-linux-x64.AppImage) · [Debian / Ubuntu (`.deb`)](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-linux-x64.deb) | Universal AppImage or APT package |
+| **Checksums & Notes** | [`Folio-SHA256SUMS.txt`](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-SHA256SUMS.txt) · [Release `v1.1.0` →](https://github.com/Ice54/PowerTools/releases/tag/pdf-studio-v1.1.0) | SHA-256 verification file attached to release |
 
 - **No login, daily caps, or file size paywalls** — every core tool runs client-side in JS/WASM.
 - **Zero cloud uploads** — documents never leave your machine.

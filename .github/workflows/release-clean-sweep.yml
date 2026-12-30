@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create or update (leave blank for clean-sweep-nightly)"
+        description: "Release tag override (leave blank to release clean-sweep-v<package version>)"
         required: false
         default: ""
 
@@ -23,7 +23,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  release-meta:
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.resolve.outputs.tag_name }}
+      app_version: ${{ steps.resolve.outputs.app_version }}
+      is_prerelease: ${{ steps.resolve.outputs.is_prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            clean-sweep/desktop/package.json
+
+      - id: resolve
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        shell: bash
+        run: |
+          PKG_VERSION="$(node -p "require('./clean-sweep/desktop/package.json').version")"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG_NAME="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG_NAME="$REF_NAME"
+          else
+            TAG_NAME="clean-sweep-v${PKG_VERSION}"
+          fi
+
+          APP_VERSION="$PKG_VERSION"
+          if [[ "$TAG_NAME" == clean-sweep-v* ]]; then
+            CANDIDATE="${TAG_NAME#clean-sweep-v}"
+            if [[ "$CANDIDATE" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              APP_VERSION="$CANDIDATE"
+            fi
+          fi
+
+          IS_PRERELEASE=false
+          if [[ "$TAG_NAME" =~ (nightly|alpha|beta|rc) ]]; then
+            IS_PRERELEASE=true
+          fi
+
+          echo "Resolved release tag=$TAG_NAME version=$APP_VERSION prerelease=$IS_PRERELEASE"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+
   build-desktop:
+    needs: release-meta
     strategy:
       fail-fast: false
       matrix:
@@ -43,31 +90,14 @@ jobs:
           node --check clean-sweep/desktop/preload.js
           node --check clean-sweep/desktop/scripts/copy-web.js
 
-      - name: Sync package versions when releasing a version tag
+      - name: Sync package versions with release version
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_TAG: ${{ github.event.inputs.tag }}
+          APP_VERSION: ${{ needs.release-meta.outputs.app_version }}
         shell: bash
         run: |
-          if [ -n "$INPUT_TAG" ]; then
-            TAG_NAME="$INPUT_TAG"
-          elif [ "$REF_TYPE" = "tag" ]; then
-            TAG_NAME="$REF_NAME"
-          else
-            TAG_NAME="clean-sweep-nightly"
-          fi
-
-          if [[ "$TAG_NAME" == clean-sweep-v* ]]; then
-            APP_VERSION="${TAG_NAME#clean-sweep-v}"
-            if [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-              echo "Syncing Cull package versions to $APP_VERSION"
-              npm --prefix clean-sweep/web version "$APP_VERSION" --no-git-tag-version --allow-same-version
-              npm --prefix clean-sweep/desktop version "$APP_VERSION" --no-git-tag-version --allow-same-version
-            else
-              echo "Tag '$TAG_NAME' does not contain a valid semver version; keeping package.json version."
-            fi
-          fi
+          echo "Syncing Cull package versions to $APP_VERSION"
+          npm --prefix clean-sweep/web version "$APP_VERSION" --no-git-tag-version --allow-same-version
+          npm --prefix clean-sweep/desktop version "$APP_VERSION" --no-git-tag-version --allow-same-version
 
       - name: Install, lint, and build Cull web app
         working-directory: clean-sweep/web
@@ -115,7 +145,7 @@ jobs:
           retention-days: 14
 
   publish-release:
-    needs: build-desktop
+    needs: [release-meta, build-desktop]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -126,23 +156,16 @@ jobs:
           pattern: clean-sweep-*
           merge-multiple: true
 
-      - name: Generate SHA-256 checksums and publish release
+      - name: Generate checksums, structured notes, and publish release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_TAG: ${{ github.event.inputs.tag }}
+          TAG_NAME: ${{ needs.release-meta.outputs.tag_name }}
+          APP_VERSION: ${{ needs.release-meta.outputs.app_version }}
+          IS_PRERELEASE: ${{ needs.release-meta.outputs.is_prerelease }}
         shell: bash
         run: |
-          if [ -n "$INPUT_TAG" ]; then
-            TAG_NAME="$INPUT_TAG"
-          elif [ "$REF_TYPE" = "tag" ]; then
-            TAG_NAME="$REF_NAME"
-          else
-            TAG_NAME="clean-sweep-nightly"
-          fi
-
           shopt -s nullglob
           FILES=(release-files/*.exe release-files/*.dmg release-files/*.zip release-files/*.AppImage release-files/*.deb)
 
@@ -156,25 +179,91 @@ jobs:
             FILES+=(release-files/Cull-SHA256SUMS.txt)
           fi
 
-          IS_NIGHTLY=false
-          if [ "$TAG_NAME" = "clean-sweep-nightly" ]; then
-            IS_NIGHTLY=true
-            TITLE="Cull Nightly (latest main build)"
-            NOTES="Rolling preview build from the latest commit on main touching clean-sweep. For versioned releases, download a clean-sweep-v* release."
+          BASE_URL="https://github.com/${REPO}/releases/download/${TAG_NAME}"
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            TITLE="Cull ${APP_VERSION} (${TAG_NAME})"
           else
-            TITLE="Cull ${TAG_NAME#clean-sweep-}"
-            NOTES="Cross-platform desktop installers for Cull (Windows NSIS & portable, macOS DMG/ZIP, Linux AppImage & DEB) with SHA-256 checksums."
+            TITLE="Cull v${APP_VERSION}"
           fi
 
-          if ! gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
-            CREATE_ARGS=(--repo "$REPO" --title "$TITLE")
+          size_of() {
+            local f="release-files/$1"
+            if [ -f "$f" ]; then
+              numfmt --to=iec-i --suffix=B "$(stat -c%s "$f")"
+            else
+              echo "—"
+            fi
+          }
+
+          cat > release-notes.md <<EOF
+          Stripped-back desktop batch uninstaller and leftover cleaner from the **Husk · Folio · Cull** suite.
+
+          - **Live Web Preview:** https://ice54.github.io/PowerTools/clean-sweep/
+          - **Documentation:** https://github.com/${REPO}/blob/main/clean-sweep/README.md
+
+          ---
+
+          ## Direct Downloads
+
+          | Platform | Package | Size | Download |
+          | :--- | :--- | :--- | :--- |
+          | **Windows** (x64) | Setup Installer (\`.exe\`) | $(size_of "Cull-Setup-win-x64.exe") | [Cull-Setup-win-x64.exe](${BASE_URL}/Cull-Setup-win-x64.exe) |
+          | **Windows** (x64) | Portable (\`.exe\`) | $(size_of "Cull-Portable-win-x64.exe") | [Cull-Portable-win-x64.exe](${BASE_URL}/Cull-Portable-win-x64.exe) |
+          | **macOS** | Disk Image (\`.dmg\`) | $(size_of "Cull-mac.dmg") | [Cull-mac.dmg](${BASE_URL}/Cull-mac.dmg) |
+          | **macOS** | Archive (\`.zip\`) | $(size_of "Cull-mac.zip") | [Cull-mac.zip](${BASE_URL}/Cull-mac.zip) |
+          | **Linux** (x64) | AppImage (\`.AppImage\`) | $(size_of "Cull-linux-x64.AppImage") | [Cull-linux-x64.AppImage](${BASE_URL}/Cull-linux-x64.AppImage) |
+          | **Linux** (x64) | Debian / Ubuntu (\`.deb\`) | $(size_of "Cull-linux-x64.deb") | [Cull-linux-x64.deb](${BASE_URL}/Cull-linux-x64.deb) |
+          | **All** | SHA-256 Checksums | $(size_of "Cull-SHA256SUMS.txt") | [Cull-SHA256SUMS.txt](${BASE_URL}/Cull-SHA256SUMS.txt) |
+
+          ---
+
+          ## What's Included
+
+          - **Multi-App Batch Queue:** Queue multiple programs sequentially and review leftovers in a single pass.
+          - **Cross-Platform Package Detection:** Surfaces Win32 Registry, Microsoft Store / AppX, Homebrew, and Flatpak apps.
+          - **Install Monitor & Hunter Mode:** Pre/post filesystem & Registry diff snapshots plus floating window crosshair targeting.
+          - **Safe Trash Defaults:** Leftover cleanup routes items to your OS Trash / Recycle Bin first and blocks protected system roots.
+
+          <details>
+          <summary>SHA-256 Checksums & Verification Commands</summary>
+
+          \`\`\`bash
+          # macOS / Linux
+          sha256sum -c Cull-SHA256SUMS.txt
+          \`\`\`
+
+          \`\`\`powershell
+          # Windows PowerShell
+          Get-FileHash .\Cull-Setup-win-x64.exe -Algorithm SHA256
+          \`\`\`
+
+          \`\`\`text
+          $(cat release-files/Cull-SHA256SUMS.txt)
+          \`\`\`
+
+          </details>
+          EOF
+          sed -i 's/^          //' release-notes.md
+
+          if [ "$IS_PRERELEASE" = "false" ]; then
+            gh release delete "clean-sweep-nightly" --repo "$REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
+          fi
+
+          if gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              gh release edit "$TAG_NAME" --repo "$REPO" --title "$TITLE" --notes-file release-notes.md --prerelease=true --latest=false
+            else
+              gh release edit "$TAG_NAME" --repo "$REPO" --title "$TITLE" --notes-file release-notes.md --prerelease=false --latest
+            fi
+          else
+            CREATE_ARGS=(--repo "$REPO" --title "$TITLE" --notes-file release-notes.md)
             if [ "$REF_TYPE" != "tag" ]; then
               CREATE_ARGS+=(--target main)
             fi
-            if [ "$IS_NIGHTLY" = true ]; then
-              CREATE_ARGS+=(--prerelease --latest=false --notes "$NOTES")
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              CREATE_ARGS+=(--prerelease --latest=false)
             else
-              CREATE_ARGS+=(--generate-notes --notes "$NOTES")
+              CREATE_ARGS+=(--latest)
             fi
             gh release create "$TAG_NAME" "${CREATE_ARGS[@]}"
           fi

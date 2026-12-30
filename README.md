@@ -21,9 +21,18 @@
 
 | Utility | Repository / Folder | Web App | Desktop App | Summary |
 | :--- | :--- | :--- | :--- | :--- |
-| **Folio** | [`pdf-studio/`](./pdf-studio/) | [Launch →](https://ice54.github.io/PowerTools/pdf-studio/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | **38-tool offline PDF suite** (`v1.1.0`): PowerPoint/Word/Excel/URL/PDF-A conversion, N-Up, Grayscale, max-size split, per-word OCR, optional BYOK AI (or local Ollama) Translate &amp; Chat, Windows Explorer right-click menu, workflows, and reader. |
-| **Cull** | [`clean-sweep/`](./clean-sweep/) | [Launch →](https://ice54.github.io/PowerTools/clean-sweep/) | [Releases →](https://github.com/Ice54/PowerTools/releases) | **Focused batch uninstaller** (`v1.0.0`): Multi-app removal queue, Store/AppX/Brew/Flatpak detection, deep leftover scanner, drag-and-drop uninstall, install monitor snapshots, floating crosshair overlay, startup manager, and junk cleaner. |
-| **Husk** | [`Ice54/Husk`](https://github.com/Ice54/Husk) | — | [Releases →](https://github.com/Ice54/Husk/releases) | **Game &amp; save backup** (companion repo): Versioned plain-folder backups for PC games, saves, emulators, ROMs, and clips with SHA-256 verification and restore previews. |
+| **Folio** | [`pdf-studio/`](./pdf-studio/) | [Launch →](https://ice54.github.io/PowerTools/pdf-studio/) | [v1.1.0 →](https://github.com/Ice54/PowerTools/releases/tag/pdf-studio-v1.1.0) | **38-tool offline PDF suite** (`v1.1.0`): PowerPoint/Word/Excel/URL/PDF-A conversion, N-Up, Grayscale, max-size split, per-word OCR, optional BYOK AI (or local Ollama) Translate &amp; Chat, Windows Explorer right-click menu, workflows, and reader. |
+| **Cull** | [`clean-sweep/`](./clean-sweep/) | [Launch →](https://ice54.github.io/PowerTools/clean-sweep/) | [v1.0.0 →](https://github.com/Ice54/PowerTools/releases/tag/clean-sweep-v1.0.0) | **Focused batch uninstaller** (`v1.0.0`): Multi-app removal queue, Store/AppX/Brew/Flatpak detection, deep leftover scanner, drag-and-drop uninstall, install monitor snapshots, floating crosshair overlay, startup manager, and junk cleaner. |
+| **Husk** | [`Ice54/Husk`](https://github.com/Ice54/Husk) | — | [Releases →](https://github.com/Ice54/Husk/releases/latest) | **Game &amp; save backup** (companion repo): Versioned plain-folder backups for PC games, saves, emulators, ROMs, and clips with SHA-256 verification and restore previews. |
+
+---
+
+## Direct Desktop Downloads
+
+| App | Windows (`x64`) | macOS | Linux (`x64`) | Checksums |
+| :--- | :--- | :--- | :--- | :--- |
+| **Folio `v1.1.0`** | [Setup (`.exe`)](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-Setup-win-x64.exe) · [Portable](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-Portable-win-x64.exe) | [`.dmg`](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-mac.dmg) · [`.zip`](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-mac.zip) | [AppImage](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-linux-x64.AppImage) · [`.deb`](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-linux-x64.deb) | [`Folio-SHA256SUMS.txt`](https://github.com/Ice54/PowerTools/releases/download/pdf-studio-v1.1.0/Folio-SHA256SUMS.txt) |
+| **Cull `v1.0.0`** | [Setup (`.exe`)](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-Setup-win-x64.exe) · [Portable](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-Portable-win-x64.exe) | [`.dmg`](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-mac.dmg) · [`.zip`](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-mac.zip) | [AppImage](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-linux-x64.AppImage) · [`.deb`](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-linux-x64.deb) | [`Cull-SHA256SUMS.txt`](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-SHA256SUMS.txt) |
 
 ---
 
@@ -31,8 +40,8 @@
 
 - **100% local execution:** Folio processes documents inside WebAssembly and JavaScript without uploading files. Optional AI features in Folio call only the provider endpoint or local Ollama server you configure.
 - **Sandboxed Electron wrappers:** Desktop apps enforce `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true` with narrow preload bridges.
-- **Automated cross-platform builds:** GitHub Actions validates TypeScript, lint, and Electron script syntax on every push (`ci.yml`), builds Windows (`.exe` NSIS + portable), macOS (`.dmg` + `.zip`), and Linux (`.AppImage` + `.deb`) installers, and attaches `Folio-SHA256SUMS.txt` / `Cull-SHA256SUMS.txt` checksums to releases.
-- **Nightly & versioned tags:** Pushes to `main` touching either tool publish rolling `-nightly` prereleases, while `pdf-studio-v*` and `clean-sweep-v*` tags create immutable versioned releases.
+- **Automated cross-platform builds:** GitHub Actions validates TypeScript, lint, and Electron script syntax on every push (`ci.yml`), builds Windows (`.exe` NSIS + portable), macOS (`.dmg` + `.zip`), and Linux (`.AppImage` + `.deb`) installers, and attaches `Folio-SHA256SUMS.txt` / `Cull-SHA256SUMS.txt` checksums to every release.
+- **Versioned stable releases:** Pushes to `main` touching either tool (or `pdf-studio-v*` / `clean-sweep-v*` tags) publish full versioned releases derived from `package.json`; only explicit `-alpha`, `-beta`, `-rc`, or `-nightly` tags are marked as pre-releases.
 
 ---
 

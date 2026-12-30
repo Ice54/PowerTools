@@ -43,17 +43,23 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "artifactName": "${productName}-Setup-win-x64.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable-win-x64.${ext}"
     },
     "mac": {
       "category": "public.app-category.utilities",
-      "target": ["dmg", "zip"]
+      "target": ["dmg", "zip"],
+      "artifactName": "${productName}-mac.${ext}"
     },
     "linux": {
       "category": "System",
       "maintainer": "Ice54 <ice54@users.noreply.github.com>",
       "syncDesktopName": true,
-      "target": ["AppImage", "deb"]
+      "target": ["AppImage", "deb"],
+      "artifactName": "${productName}-linux-x64.${ext}"
     }
   }
 }

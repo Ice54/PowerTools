@@ -5,7 +5,7 @@ contact_links:
     about: Use Folio or preview Cull directly in your browser.
   - name: Download Desktop Releases
     url: https://github.com/Ice54/PowerTools/releases
-    about: Get Windows, macOS, and Linux installers or nightly builds.
+    about: Get Windows, macOS, and Linux installers with SHA-256 checksums for Folio and Cull.
   - name: Read the documentation
     url: https://github.com/Ice54/PowerTools#readme
     about: Features, architecture, local build commands, and privacy guarantees.

@@ -12,13 +12,15 @@
   <img src="../docs/assets/cull-banner.svg" alt="Cull banner" width="100%" />
 </div>
 
-## Quick Links
+## Quick Links & Direct Downloads
 
 | Surface | Link | Notes |
 | :--- | :--- | :--- |
-| **Desktop App** | [GitHub Releases →](https://github.com/Ice54/PowerTools/releases) | Windows, macOS &amp; Linux installers + portable `.exe` |
+| **Windows (`x64`)** | [Setup (`.exe`)](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-Setup-win-x64.exe) · [Portable (`.exe`)](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-Portable-win-x64.exe) | NSIS installer or standalone portable executable |
+| **macOS** | [Disk Image (`.dmg`)](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-mac.dmg) · [Archive (`.zip`)](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-mac.zip) | Drag-to-Applications disk image or zip bundle |
+| **Linux (`x64`)** | [AppImage](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-linux-x64.AppImage) · [Debian / Ubuntu (`.deb`)](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-linux-x64.deb) | Universal AppImage or APT package |
 | **Web Preview** | [Open Interactive Preview →](https://ice54.github.io/PowerTools/clean-sweep/) | Full UI preview right in your browser |
-| **Checksums** | `Cull-SHA256SUMS.txt` | Attached automatically on every release build |
+| **Checksums & Notes** | [`Cull-SHA256SUMS.txt`](https://github.com/Ice54/PowerTools/releases/download/clean-sweep-v1.0.0/Cull-SHA256SUMS.txt) · [Release `v1.0.0` →](https://github.com/Ice54/PowerTools/releases/tag/clean-sweep-v1.0.0) | SHA-256 verification file attached to release |
 
 ## Core Capabilities
 

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are applied on the latest `main` branch and shipped in the next release or nightly build for **Folio** (`pdf-studio/`) and **Cull** (`clean-sweep/`).
+Security fixes are applied on the `main` branch and shipped in the next versioned release for **Folio** (`pdf-studio/`) and **Cull** (`clean-sweep/`).
 
 | Component | Supported |
 | --- | --- |

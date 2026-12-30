@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create or update (leave blank for pdf-studio-nightly)"
+        description: "Release tag override (leave blank to release pdf-studio-v<package version>)"
         required: false
         default: ""
 
@@ -23,7 +23,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  release-meta:
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.resolve.outputs.tag_name }}
+      app_version: ${{ steps.resolve.outputs.app_version }}
+      is_prerelease: ${{ steps.resolve.outputs.is_prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            pdf-studio/desktop/package.json
+
+      - id: resolve
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        shell: bash
+        run: |
+          PKG_VERSION="$(node -p "require('./pdf-studio/desktop/package.json').version")"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG_NAME="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG_NAME="$REF_NAME"
+          else
+            TAG_NAME="pdf-studio-v${PKG_VERSION}"
+          fi
+
+          APP_VERSION="$PKG_VERSION"
+          if [[ "$TAG_NAME" == pdf-studio-v* ]]; then
+            CANDIDATE="${TAG_NAME#pdf-studio-v}"
+            if [[ "$CANDIDATE" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              APP_VERSION="$CANDIDATE"
+            fi
+          fi
+
+          IS_PRERELEASE=false
+          if [[ "$TAG_NAME" =~ (nightly|alpha|beta|rc) ]]; then
+            IS_PRERELEASE=true
+          fi
+
+          echo "Resolved release tag=$TAG_NAME version=$APP_VERSION prerelease=$IS_PRERELEASE"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+
   build-desktop:
+    needs: release-meta
     strategy:
       fail-fast: false
       matrix:
@@ -43,31 +90,14 @@ jobs:
           node --check pdf-studio/desktop/preload.js
           node --check pdf-studio/desktop/scripts/copy-web.js
 
-      - name: Sync package versions when releasing a version tag
+      - name: Sync package versions with release version
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_TAG: ${{ github.event.inputs.tag }}
+          APP_VERSION: ${{ needs.release-meta.outputs.app_version }}
         shell: bash
         run: |
-          if [ -n "$INPUT_TAG" ]; then
-            TAG_NAME="$INPUT_TAG"
-          elif [ "$REF_TYPE" = "tag" ]; then
-            TAG_NAME="$REF_NAME"
-          else
-            TAG_NAME="pdf-studio-nightly"
-          fi
-
-          if [[ "$TAG_NAME" == pdf-studio-v* ]]; then
-            APP_VERSION="${TAG_NAME#pdf-studio-v}"
-            if [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-              echo "Syncing Folio package versions to $APP_VERSION"
-              npm --prefix pdf-studio/web version "$APP_VERSION" --no-git-tag-version --allow-same-version
-              npm --prefix pdf-studio/desktop version "$APP_VERSION" --no-git-tag-version --allow-same-version
-            else
-              echo "Tag '$TAG_NAME' does not contain a valid semver version; keeping package.json version."
-            fi
-          fi
+          echo "Syncing Folio package versions to $APP_VERSION"
+          npm --prefix pdf-studio/web version "$APP_VERSION" --no-git-tag-version --allow-same-version
+          npm --prefix pdf-studio/desktop version "$APP_VERSION" --no-git-tag-version --allow-same-version
 
       - name: Install, lint, and build Folio web app
         working-directory: pdf-studio/web
@@ -115,7 +145,7 @@ jobs:
           retention-days: 14
 
   publish-release:
-    needs: build-desktop
+    needs: [release-meta, build-desktop]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -126,23 +156,16 @@ jobs:
           pattern: pdf-studio-*
           merge-multiple: true
 
-      - name: Generate SHA-256 checksums and publish release
+      - name: Generate checksums, structured notes, and publish release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_TAG: ${{ github.event.inputs.tag }}
+          TAG_NAME: ${{ needs.release-meta.outputs.tag_name }}
+          APP_VERSION: ${{ needs.release-meta.outputs.app_version }}
+          IS_PRERELEASE: ${{ needs.release-meta.outputs.is_prerelease }}
         shell: bash
         run: |
-          if [ -n "$INPUT_TAG" ]; then
-            TAG_NAME="$INPUT_TAG"
-          elif [ "$REF_TYPE" = "tag" ]; then
-            TAG_NAME="$REF_NAME"
-          else
-            TAG_NAME="pdf-studio-nightly"
-          fi
-
           shopt -s nullglob
           FILES=(release-files/*.exe release-files/*.dmg release-files/*.zip release-files/*.AppImage release-files/*.deb)
 
@@ -156,25 +179,90 @@ jobs:
             FILES+=(release-files/Folio-SHA256SUMS.txt)
           fi
 
-          IS_NIGHTLY=false
-          if [ "$TAG_NAME" = "pdf-studio-nightly" ]; then
-            IS_NIGHTLY=true
-            TITLE="Folio Nightly (latest main build)"
-            NOTES="Rolling preview build from the latest commit on main touching pdf-studio. For versioned releases, download a pdf-studio-v* release."
+          BASE_URL="https://github.com/${REPO}/releases/download/${TAG_NAME}"
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            TITLE="Folio ${APP_VERSION} (${TAG_NAME})"
           else
-            TITLE="Folio ${TAG_NAME#pdf-studio-}"
-            NOTES="Cross-platform desktop installers for Folio (Windows NSIS & portable, macOS DMG/ZIP, Linux AppImage & DEB) with SHA-256 checksums."
+            TITLE="Folio v${APP_VERSION}"
           fi
 
-          if ! gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
-            CREATE_ARGS=(--repo "$REPO" --title "$TITLE")
+          size_of() {
+            local f="release-files/$1"
+            if [ -f "$f" ]; then
+              numfmt --to=iec-i --suffix=B "$(stat -c%s "$f")"
+            else
+              echo "—"
+            fi
+          }
+
+          cat > release-notes.md <<EOF
+          Offline, private, unlimited **38-tool PDF suite** from the **Husk · Folio · Cull** utilities.
+
+          - **Launch Folio Web:** https://ice54.github.io/PowerTools/pdf-studio/
+          - **Complete Tool Reference:** https://github.com/${REPO}/blob/main/pdf-studio/README.md
+
+          ---
+
+          ## Direct Downloads
+
+          | Platform | Package | Size | Download |
+          | :--- | :--- | :--- | :--- |
+          | **Windows** (x64) | Setup Installer (\`.exe\`) | $(size_of "Folio-Setup-win-x64.exe") | [Folio-Setup-win-x64.exe](${BASE_URL}/Folio-Setup-win-x64.exe) |
+          | **Windows** (x64) | Portable (\`.exe\`) | $(size_of "Folio-Portable-win-x64.exe") | [Folio-Portable-win-x64.exe](${BASE_URL}/Folio-Portable-win-x64.exe) |
+          | **macOS** | Disk Image (\`.dmg\`) | $(size_of "Folio-mac.dmg") | [Folio-mac.dmg](${BASE_URL}/Folio-mac.dmg) |
+          | **macOS** | Archive (\`.zip\`) | $(size_of "Folio-mac.zip") | [Folio-mac.zip](${BASE_URL}/Folio-mac.zip) |
+          | **Linux** (x64) | AppImage (\`.AppImage\`) | $(size_of "Folio-linux-x64.AppImage") | [Folio-linux-x64.AppImage](${BASE_URL}/Folio-linux-x64.AppImage) |
+          | **Linux** (x64) | Debian / Ubuntu (\`.deb\`) | $(size_of "Folio-linux-x64.deb") | [Folio-linux-x64.deb](${BASE_URL}/Folio-linux-x64.deb) |
+          | **All** | SHA-256 Checksums | $(size_of "Folio-SHA256SUMS.txt") | [Folio-SHA256SUMS.txt](${BASE_URL}/Folio-SHA256SUMS.txt) |
+
+          ---
+
+          ## What's Included
+
+          - **38 Local PDF Tools:** Organize, compress, repair, convert (`.docx`, `.xlsx`, `.pptx`, HTML/MD, PDF/A), OCR, AES-256 encrypt, redact, and sign 100% locally.
+          - **Desktop Exclusives:** Native headless Chromium **URL to PDF**, single-instance file association, and Windows Explorer **"Open with Folio"** menu.
+          - **Optional BYOK AI:** Translate (24+ languages) and Chat with PDF using your own Gemini, OpenAI, or local Ollama server.
+
+          <details>
+          <summary>SHA-256 Checksums & Verification Commands</summary>
+
+          \`\`\`bash
+          # macOS / Linux
+          sha256sum -c Folio-SHA256SUMS.txt
+          \`\`\`
+
+          \`\`\`powershell
+          # Windows PowerShell
+          Get-FileHash .\Folio-Setup-win-x64.exe -Algorithm SHA256
+          \`\`\`
+
+          \`\`\`text
+          $(cat release-files/Folio-SHA256SUMS.txt)
+          \`\`\`
+
+          </details>
+          EOF
+          sed -i 's/^          //' release-notes.md
+
+          if [ "$IS_PRERELEASE" = "false" ]; then
+            gh release delete "pdf-studio-nightly" --repo "$REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
+          fi
+
+          if gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              gh release edit "$TAG_NAME" --repo "$REPO" --title "$TITLE" --notes-file release-notes.md --prerelease=true --latest=false
+            else
+              gh release edit "$TAG_NAME" --repo "$REPO" --title "$TITLE" --notes-file release-notes.md --prerelease=false --latest
+            fi
+          else
+            CREATE_ARGS=(--repo "$REPO" --title "$TITLE" --notes-file release-notes.md)
             if [ "$REF_TYPE" != "tag" ]; then
               CREATE_ARGS+=(--target main)
             fi
-            if [ "$IS_NIGHTLY" = true ]; then
-              CREATE_ARGS+=(--prerelease --latest=false --notes "$NOTES")
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              CREATE_ARGS+=(--prerelease --latest=false)
             else
-              CREATE_ARGS+=(--generate-notes --notes "$NOTES")
+              CREATE_ARGS+=(--latest)
             fi
             gh release create "$TAG_NAME" "${CREATE_ARGS[@]}"
           fi
