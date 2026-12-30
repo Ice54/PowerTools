@@ -31,7 +31,7 @@ jobs:
       - name: Install & build web app
         working-directory: pdf-studio/web
         run: |
-          npm ci
+          npm install
           npm run build
 
       - name: Install desktop dependencies & copy web bundle
