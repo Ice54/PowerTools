@@ -1,19 +1,31 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Accessibility,
   Bell,
+  CheckCircle2,
   Download,
+  ExternalLink,
   HardDrive,
+  Info,
   Keyboard,
   Monitor,
   Moon,
   Palette,
+  RefreshCw,
   RotateCcw,
   Sun,
   Trash2,
   Upload,
 } from 'lucide-react';
-import { AccentTheme, AppSettings, AppearanceMode, FontScale, KeybindingMap, ScanDepth } from '../types';
+import {
+  AccentTheme,
+  AppSettings,
+  AppearanceMode,
+  FontScale,
+  KeybindingMap,
+  ScanDepth,
+  UpdateCheckResult,
+} from '../types';
 import { downloadTextFile } from '../data';
 
 export const DEFAULT_KEYBINDINGS: KeybindingMap = {
@@ -52,7 +64,9 @@ const ACCENT_OPTIONS: { id: AccentTheme; label: string; swatch: string }[] = [
   { id: 'mono', label: 'Mono', swatch: 'oklch(0.42 0.005 245)' },
 ];
 
-type SettingsCategory = 'appearance' | 'behavior' | 'keybindings' | 'storage' | 'accessibility';
+type SettingsCategory = 'appearance' | 'behavior' | 'keybindings' | 'storage' | 'accessibility' | 'updates';
+
+const RELEASES_URL = 'https://github.com/Ice54/PowerTools/releases';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -61,6 +75,7 @@ interface SettingsViewProps {
   onClearCache: () => void;
   onResetAll: () => void;
   onNotify: (msg: string) => void;
+  openUpdatesSignal?: number;
 }
 
 const SwitchRow: React.FC<{
@@ -105,9 +120,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onClearCache,
   onResetAll,
   onNotify,
+  openUpdatesSignal = 0,
 }) => {
   const [category, setCategory] = useState<SettingsCategory>('appearance');
   const [recordingKey, setRecordingKey] = useState<keyof KeybindingMap | null>(null);
+  const [updateState, setUpdateState] = useState<{
+    status: 'idle' | 'checking' | 'done' | 'error';
+    result?: UpdateCheckResult;
+    error?: string;
+  }>({ status: 'idle' });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const nav: { id: SettingsCategory; label: string; icon: React.ReactNode }[] = [
@@ -116,7 +137,50 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     { id: 'keybindings', label: 'Keybindings', icon: <Keyboard className="h-4 w-4" /> },
     { id: 'storage', label: 'Storage & Privacy', icon: <HardDrive className="h-4 w-4" /> },
     { id: 'accessibility', label: 'Accessibility & Alerts', icon: <Accessibility className="h-4 w-4" /> },
+    { id: 'updates', label: 'About & Updates', icon: <Info className="h-4 w-4" /> },
   ];
+
+  const checkUpdates = async () => {
+    const api = window.cleanSweepAPI;
+    if (!api?.checkForUpdates) {
+      setUpdateState({
+        status: 'error',
+        error:
+          'In-app update checks are available in the Cull desktop app. Use the release page to download the latest version.',
+      });
+      return;
+    }
+    setUpdateState({ status: 'checking' });
+    try {
+      const result = await api.checkForUpdates();
+      if (!result.ok) {
+        setUpdateState({ status: 'error', error: result.error || 'Could not check for updates.' });
+        return;
+      }
+      setUpdateState({ status: 'done', result });
+    } catch (err) {
+      setUpdateState({
+        status: 'error',
+        error: err instanceof Error ? err.message : 'Could not check for updates.',
+      });
+    }
+  };
+
+  const openExternal = (url: string) => {
+    if (window.cleanSweepAPI?.openRelease) {
+      void window.cleanSweepAPI.openRelease(url);
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  useEffect(() => {
+    if (openUpdatesSignal > 0) {
+      setCategory('updates');
+      void checkUpdates();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openUpdatesSignal]);
 
   const handleExport = async () => {
     const content = JSON.stringify(settings, null, 2);
@@ -560,6 +624,137 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   checked={settings.notifyStartupChange}
                   onChange={(v) => onUpdate({ notifyStartupChange: v })}
                 />
+              </div>
+            </section>
+          )}
+
+          {category === 'updates' && (
+            <section className="space-y-6">
+              <div>
+                <h2 className="text-base font-semibold text-ink">About &amp; Updates</h2>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Cull is part of the Husk · Folio · Cull suite by Ice54. Check GitHub releases for a
+                  newer Cull build.
+                </p>
+              </div>
+
+              <div className="space-y-4 rounded-xl border border-line bg-panel p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      <Info className="h-4 w-4 text-ink-muted" />
+                      Cull
+                    </div>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      Version{' '}
+                      <span className="font-mono">
+                        v{window.cleanSweepAPI?.version || 'web preview'}
+                      </span>
+                      {window.cleanSweepAPI?.suiteTheme ? (
+                        <> · Suite theme: {window.cleanSweepAPI.suiteTheme}</>
+                      ) : null}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void checkUpdates()}
+                    disabled={updateState.status === 'checking'}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line-control bg-chrome px-3 text-xs font-medium text-ink-secondary transition-colors hover:bg-hover hover:text-ink disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${updateState.status === 'checking' ? 'animate-spin' : ''}`}
+                    />
+                    Check for updates
+                  </button>
+                </div>
+
+                {updateState.status === 'checking' && (
+                  <div className="flex items-center gap-2 rounded-lg border border-line bg-chrome px-3 py-2.5 text-xs text-ink-secondary">
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin text-ink-muted" />
+                    Checking GitHub releases for updates…
+                  </div>
+                )}
+
+                {updateState.status === 'idle' && (
+                  <div className="rounded-lg border border-line bg-chrome px-3 py-2.5 text-xs text-ink-secondary">
+                    In-app updates compare your installed version with the latest published
+                    PowerTools release.
+                  </div>
+                )}
+
+                {updateState.status === 'error' && (
+                  <div className="rounded-lg border border-danger-line bg-danger-soft px-3 py-2.5 text-xs text-danger-ink">
+                    {updateState.error}
+                  </div>
+                )}
+
+                {updateState.status === 'done' && updateState.result && (
+                  <>
+                    {updateState.result.updateAvailable ? (
+                      <div className="rounded-lg border border-accent-line bg-accent-soft px-3 py-2.5 text-xs text-accent-ink">
+                        <div className="flex items-center gap-2 font-medium">
+                          <Download className="h-3.5 w-3.5" />
+                          Cull v{updateState.result.latestVersion} is available
+                        </div>
+                        <p className="mt-1 text-ink-secondary">
+                          You are running v{updateState.result.currentVersion}.
+                          {updateState.result.publishedAt
+                            ? ` Published ${new Date(updateState.result.publishedAt).toLocaleDateString()}.`
+                            : ''}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 rounded-lg border border-line bg-chrome px-3 py-2.5 text-xs text-ink-secondary">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-accent-ink" />
+                        {updateState.result.message ||
+                          `You are up to date (v${updateState.result.currentVersion}${
+                            updateState.result.latestVersion
+                              ? `, latest release v${updateState.result.latestVersion}`
+                              : ''
+                          }).`}
+                      </div>
+                    )}
+
+                    {updateState.result.updateAvailable && updateState.result.notes && (
+                      <pre className="max-h-36 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-chrome p-3 text-[11px] leading-relaxed text-ink-muted">
+                        {updateState.result.notes}
+                      </pre>
+                    )}
+
+                    <div className="flex flex-wrap gap-2">
+                      {updateState.result.updateAvailable && updateState.result.downloadUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openExternal(updateState.result?.downloadUrl || RELEASES_URL)
+                          }
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Download installer
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openExternal(updateState.result?.releaseUrl || RELEASES_URL)
+                        }
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-control bg-chrome px-3 text-xs font-medium text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Open release page
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => openExternal(RELEASES_URL)}
+                  className="text-[11px] text-ink-muted transition-colors hover:text-ink"
+                >
+                  All PowerTools releases on GitHub
+                </button>
               </div>
             </section>
           )}

@@ -14,12 +14,6 @@
       content="Local-first desktop and web utilities built with matte obsidian restraint, zero accounts, and zero usage limits."
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <script>
       (function () {
         try {
@@ -52,8 +46,8 @@
         --danger-ink: #9d323c;
         --danger-soft: #f9eced;
         --danger-line: #deb5b9;
-        --font-sans: "Segoe UI Variable Text", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-        --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        --font-sans: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+        --font-mono: "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
 
       html.dark {
@@ -930,7 +924,23 @@
         .top-nav {
           display: none;
         }
-        .inspector-shell {
+      .inspector.husk-theme {
+        --accent: #d9a25a;
+        --accent-hover: #e9b874;
+        --accent-soft: rgba(217, 162, 90, 0.13);
+        --accent-line: rgba(217, 162, 90, 0.36);
+        --accent-ink: #e9b874;
+        --on-accent: #24190e;
+      }
+      html:not(.dark) .inspector.husk-theme {
+        --accent: #8a6428;
+        --accent-hover: #75521f;
+        --accent-soft: #f2eadc;
+        --accent-line: #d6bb93;
+        --accent-ink: #6c4d1f;
+        --on-accent: #fffaf1;
+      }
+      .inspector-shell {
           grid-template-columns: 1fr;
         }
         .inspector-sidebar {
@@ -1027,6 +1037,20 @@
               >Cull v1.0.0 (.exe)</a>
               <span aria-hidden="true">·</span>
               <a href="#folio">All platforms ↓</a>
+              <span aria-hidden="true">·</span>
+              <a
+                id="heroHuskDl"
+                href="https://github.com/Ice54/Husk/releases/latest"
+                target="_blank"
+                rel="noreferrer"
+              >Husk v0.3.0 (.exe)</a>
+              <span aria-hidden="true">&middot;</span>
+              <a
+                href="https://github.com/Ice54/PowerTools/releases"
+                target="_blank"
+                rel="noreferrer"
+                title="Download the combined Husk + Folio + Cull Windows installer from Releases"
+              >All-tools installer</a>
             </div>
             <p class="hero-meta-line">
               MIT licensed · Zero accounts · Zero server uploads · Windows, macOS &amp; Linux
@@ -1077,7 +1101,7 @@
           <div class="section-header">
             <h2>The Utility Suite</h2>
             <p class="section-note">
-              Every app shares the same restrained matte obsidian and alabaster interface, keyboard shortcuts, and strict local boundaries.
+              Every app shares the same quiet layout, keyboard shortcuts, and strict local boundaries: Folio and Cull use matte obsidian and alabaster, while Husk keeps its warm amber palette and can adopt either suite theme.
             </p>
           </div>
 
@@ -1232,19 +1256,19 @@
               <div class="card-actions">
                 <a
                   class="btn-primary"
+                  href="https://github.com/Ice54/Husk/releases/download/v0.3.0/Husk-Setup.exe"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Download Desktop (.exe)
+                </a>
+                <a
+                  class="btn-secondary"
                   href="https://github.com/Ice54/Husk"
                   target="_blank"
                   rel="noreferrer"
                 >
                   Open Husk Repo
-                </a>
-                <a
-                  class="btn-secondary"
-                  href="https://github.com/Ice54/Husk/releases/latest"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Latest Release
                 </a>
               </div>
             </article>
@@ -1264,7 +1288,7 @@
             <div class="pillar">
               <h3>Sandboxed Electron Wrappers</h3>
               <p>
-                Both Folio and Cull desktop builds enforce strict context isolation, disabled Node integration inside renderers, and explicit preload bridges.
+                Folio, Cull, and Husk desktop builds enforce strict context isolation, disabled Node integration inside renderers, and explicit preload bridges.
               </p>
             </div>
             <div class="pillar">
@@ -1386,12 +1410,11 @@
             nav: [
               { label: 'Home', count: '', active: true },
               { label: 'Library', count: '42' },
-              { label: 'Back up', count: '' },
-              { label: 'Restore', count: '' },
-              { label: 'Clips', count: '18' },
-              { label: 'Schedule', count: '' }
+              { label: 'Backups', count: '8' },
+              { label: 'Activity', count: '' },
+              { label: 'Settings', count: '' }
             ],
-            foot: 'Ice54/Husk',
+            foot: 'Husk Amber',
             title: 'Husk — Game & Save Backup',
             version: 'v0.3.0',
             summary:
@@ -1472,6 +1495,8 @@
 
         function renderApp(key) {
           var app = APPS[key] || APPS.folio;
+          var inspectorEl = sidebarEl.closest('.inspector');
+          if (inspectorEl) inspectorEl.classList.toggle('husk-theme', key === 'husk');
           sidebarEl.innerHTML =
             '<div>' +
             '<div class="sidebar-title">' + app.brand + '</div>' +
@@ -1593,6 +1618,7 @@
         var cullBtn = document.getElementById('cullDirectBtn');
         var heroFolioEl = document.getElementById('heroFolioDl');
         var heroCullEl = document.getElementById('heroCullDl');
+        var heroHuskEl = document.getElementById('heroHuskDl');
         var osExt = osKey === 'mac' ? '.dmg' : osKey === 'linux' ? '.AppImage' : '.exe';
         if (folioBtn) {
           folioBtn.textContent = DIRECT.folio[osKey].label;
@@ -1609,6 +1635,10 @@
         if (heroCullEl) {
           heroCullEl.textContent = 'Cull v1.0.0 (' + osExt + ')';
           heroCullEl.href = DIRECT.cull[osKey].url;
+        }
+        if (heroHuskEl) {
+          heroHuskEl.textContent = 'Husk v0.3.0 (Windows)';
+          heroHuskEl.href = 'https://github.com/Ice54/Husk/releases/download/v0.3.0/Husk-Setup.exe';
         }
 
         renderApp('folio');

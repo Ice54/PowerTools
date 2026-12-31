@@ -230,15 +230,32 @@ export function clearHistory(): void {
   }
 }
 
+export interface UpdateCheckResult {
+  ok: boolean;
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  releaseUrl: string;
+  downloadUrl: string;
+  publishedAt: string;
+  notes: string;
+  error: string;
+  message?: string;
+}
+
 export interface ElectronAPI {
   isDesktop: boolean;
   platform: string;
   version: string;
+  suiteTheme?: string;
   urlToPdf?: (
     url: string,
     options?: { landscape?: boolean; pageSize?: 'A4' | 'Letter' | 'Legal'; printBackground?: boolean }
   ) => Promise<{ ok: boolean; data?: Uint8Array; error?: string }>;
   getPendingFile?: () => Promise<{ name: string; data: Uint8Array } | null>;
+  checkForUpdates?: () => Promise<UpdateCheckResult>;
+  openRelease?: (url?: string) => Promise<{ ok: boolean }>;
+  onOpenUpdates?: (cb: () => void) => () => void;
   onOpenFile?: (cb: (file: { name: string; data: Uint8Array }) => void) => () => void;
 }
 

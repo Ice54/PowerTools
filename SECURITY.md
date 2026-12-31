@@ -23,8 +23,9 @@ Use GitHub's private vulnerability reporting on this repository:
 
 PowerTools utilities run locally in the browser and in sandboxed Electron desktop wrappers:
 
-- **Folio (`pdf-studio/`):** PDF parsing/redaction guarantees, XSS or script execution in HTML/Markdown conversion or reader views, `url-to-pdf` navigation handling, optional BYOK API key storage boundaries, and Electron IPC hardening.
-- **Cull (`clean-sweep/`):** Path traversal guards, protected-directory checks, registry/package manager command escaping during uninstall and leftover cleanup, Trash quarantine behavior, and Electron IPC hardening.
-- **Electron wrapper:** Context isolation (`contextIsolation: true`), disabled `nodeIntegration`, `sandbox: true`, and restricted external link handling.
+- **Folio (`pdf-studio/`):** PDF parsing/redaction guarantees, XSS or script execution in HTML/Markdown conversion or reader views, `url-to-pdf` navigation handling, optional BYOK API key storage boundaries, in-app update URL validation, and Electron IPC hardening.
+- **Cull (`clean-sweep/`):** Path traversal guards, protected-directory checks, registry/package manager command escaping during uninstall and leftover cleanup, Trash quarantine behavior, in-app update URL validation, and Electron IPC hardening.
+- **Electron wrapper:** Context isolation (`contextIsolation: true`), disabled `nodeIntegration`, `sandbox: true`, restricted external link handling, and reading only the documented `suite-theme.json` theme id from `%APPDATA%\PowerTools`.
+- **All-tools installer (`installer/`):** Safe theme JSON writing into `%APPDATA%\PowerTools\suite-theme.json`, validated app folder inputs, and optional signing hooks that never embed certificates or passwords in the repository.
 
 Please do not include real API keys, private documents, or sensitive local paths in vulnerability reports.

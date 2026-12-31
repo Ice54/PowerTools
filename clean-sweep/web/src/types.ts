@@ -158,10 +158,27 @@ export interface BatchOptions {
   permanentDelete: boolean;
 }
 
+export interface UpdateCheckResult {
+  ok: boolean;
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  releaseUrl: string;
+  downloadUrl: string;
+  publishedAt: string;
+  notes: string;
+  error: string;
+  message?: string;
+}
+
 export interface CleanSweepBridge {
   isDesktop: boolean;
   platform: string;
   version: string;
+  suiteTheme?: string;
+  checkForUpdates?: () => Promise<UpdateCheckResult>;
+  openRelease?: (url?: string) => Promise<{ ok: boolean }>;
+  onOpenUpdates?: (callback: () => void) => () => void;
   getPathForFile?: (file: File) => string;
   listInstalledApps: () => Promise<InstalledApp[] | { error: string }>;
   uninstallApp: (payload: {

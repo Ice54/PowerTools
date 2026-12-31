@@ -5,6 +5,7 @@
   "description": "Fast, stripped-back desktop batch uninstaller with leftover scanning, install snapshots, startup manager, and Hunter Mode.",
   "homepage": "https://ice54.github.io/PowerTools/clean-sweep/",
   "author": "Ice54 <ice54@users.noreply.github.com>",
+  "copyright": "Copyright © 2026 Ice54",
   "license": "MIT",
   "desktopName": "cull",
   "main": "main.js",
@@ -29,10 +30,13 @@
     "files": [
       "main.js",
       "preload.js",
+      "suite-theme.cjs",
+      "updates.cjs",
       "web-dist/**/*",
       "assets/**/*"
     ],
     "win": {
+      "icon": "assets/icon.ico",
       "requestedExecutionLevel": "asInvoker",
       "target": [
         { "target": "nsis", "arch": ["x64"] },
@@ -50,11 +54,13 @@
       "artifactName": "${productName}-Portable-win-x64.${ext}"
     },
     "mac": {
+      "icon": "assets/icon.png",
       "category": "public.app-category.utilities",
       "target": ["dmg", "zip"],
       "artifactName": "${productName}-mac.${ext}"
     },
     "linux": {
+      "icon": "assets/icon.png",
       "category": "System",
       "maintainer": "Ice54 <ice54@users.noreply.github.com>",
       "syncDesktopName": true,

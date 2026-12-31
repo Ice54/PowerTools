@@ -4,10 +4,19 @@ Notable changes across **Folio** (`pdf-studio/`), **Cull** (`clean-sweep/`), and
 
 ## Unreleased
 
+### Added
+- **PowerTools all-tools Windows installer** (`installer/PowerToolsSuite.iss`, `installer/build-alltools.cjs`): installs Husk, Folio, and Cull together with a suite theme page that writes `%APPDATA%\PowerTools\suite-theme.json` (`husk-amber`, `powertools-obsidian`, or `powertools-alabaster`). Existing in-app theme choices win.
+- **In-app updates for Folio and Cull**: Settings/About & Updates panels check the PowerTools GitHub release stream for each app's stable tags, show release notes and a download link, and fall back to the release page (`folio:updates:*` / `cs:updates:*` IPC, Help → Check for Updates).
+- **Suite theme seeding** for Folio and Cull on first launch: fresh profiles pick up `powertools-obsidian` (dark) or `powertools-alabaster` (light) from the shared suite file; user-saved themes are never overwritten.
+- Optional Authenticode signing hooks for electron-builder (`CSC_LINK` / `CSC_KEY_PASSWORD`) and Inno Setup (`POWERTOOLS_SIGNTOOL_*`, Husk `HUSK_SIGNTOOL_*`) plus an all-tools release workflow (`suite-v*` tags attach `PowerTools-Suite-Setup.exe` and `SHA256SUMS.txt`).
+- **Installer icons and publisher metadata:** Folio, Cull, Husk, and the all-tools installer now use the suite's matte logos (`.ico` + PNG) instead of the default Electron icon; the all-tools installer carries Ice54 publisher/URL/version metadata.
+- Node unit tests for the suite theme contract and update-check logic (`tests/suite.test.cjs`, `npm test`).
+
 ### Changed
 - Unified the **Husk · Folio · Cull** branding and matte obsidian / alabaster / pewter-slate design system across Folio, Cull, and the PowerTools portal website.
 - Added root CI validation (`ci.yml`), standardized desktop installer filenames, structured release tables with SHA-256 checksums (`SHA256SUMS.txt`), full versioned releases on `main` pushes, issue/PR templates, `SECURITY.md`, `CONTRIBUTING.md`, and `LICENSE` modeled after [`Ice54/Husk`](https://github.com/Ice54/Husk).
 - Removed Browser Extension Cleaner from Cull to keep the utility strictly focused on uninstallation and leftover cleanup.
+- Portal: removed render-blocking Google Fonts, added direct Husk download and all-tools installer links, updated the Husk preview nav/labels and gave the Husk preview Husk's amber accent; refreshed docs, `metadata.json`, and removed dead tracked files (`delete this`, unused `public/assets/aistudio/*`).
 
 ## Folio v1.1.0 (`pdf-studio-v1.1.0`)
 

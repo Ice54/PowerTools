@@ -26,6 +26,8 @@
 - **Zero cloud uploads** — documents never leave your machine.
 - **Optional BYOK AI** — plug in your own **Google Gemini**, **OpenAI**, or **local Ollama** server for Translate, Deep Summary, and Chat with PDF.
 - **Obsidian / Alabaster modes**, local task history, and multi-step **Workflows**.
+- **In-app updates** in **About & Updates** (desktop and web preview) plus suite-theme seeding from the PowerTools all-tools installer on first launch.
+- **Optional Authenticode signing hooks** for Windows packages (see `../installer/README.md`).
 
 ---
 
@@ -85,6 +87,7 @@
 - **Windows Explorer Right-Click Menu** — Adds **"Open with Folio"** on `.pdf` files cleanly.
 - **Single-Instance &amp; File Association** — Double-clicking or right-clicking a PDF opens it straight inside the running Folio window.
 - **Native `URL → PDF`** — Headless Chromium `webContents.printToPDF()` captures live websites directly to PDF.
+- **In-app updates** — **About & Updates** in the sidebar (and Help → Check for Updates) checks PowerTools GitHub releases, shows release notes, and links to the installer or release page. Fresh profiles also inherit the suite theme chosen by the PowerTools all-tools installer; saved in-app themes always win.
 
 ---
 

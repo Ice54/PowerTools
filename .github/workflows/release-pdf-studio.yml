@@ -88,6 +88,8 @@ jobs:
         run: |
           node --check pdf-studio/desktop/main.js
           node --check pdf-studio/desktop/preload.js
+          node --check pdf-studio/desktop/suite-theme.cjs
+          node --check pdf-studio/desktop/updates.cjs
           node --check pdf-studio/desktop/scripts/copy-web.js
 
       - name: Sync package versions with release version
@@ -117,6 +119,11 @@ jobs:
       - name: Package desktop app (Windows)
         if: matrix.os == 'windows-latest'
         working-directory: pdf-studio/desktop
+        env:
+          # Optional Authenticode signing: set these repository secrets to remove
+          # "unknown publisher" warnings once a trusted certificate is available.
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: npx electron-builder --win --publish never
 
       - name: Package desktop app (macOS)

@@ -5,8 +5,11 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const os = require('os');
+const { readSuiteTheme } = require('./suite-theme.cjs');
+const { checkForUpdates, openRelease } = require('./updates.cjs');
 
 const execFileAsync = promisify(execFile);
+const suiteTheme = readSuiteTheme();
 
 const WIN_RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const WIN_DISABLED_RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CleanSweepDisabledRun';
@@ -29,7 +32,10 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      additionalArguments: [`--cs-version=${app.getVersion()}`],
+      additionalArguments: [
+        `--cs-version=${app.getVersion()}`,
+        `--cs-suite-theme=${suiteTheme}`,
+      ],
     },
   });
 
@@ -74,6 +80,10 @@ function createWindow() {
     {
       label: 'Help',
       submenu: [
+        {
+          label: 'Check for Updates...',
+          click: () => mainWin?.webContents.send('cs:open-updates'),
+        },
         {
           label: 'PowerTools on GitHub',
           click: () => shell.openExternal('https://github.com/Ice54/PowerTools'),
@@ -1299,6 +1309,17 @@ ipcMain.handle('cs:close-hunter-overlay', async () => {
   }
   return { ok: true };
 });
+
+// In-app update check against the PowerTools Cull release stream.
+ipcMain.handle('cs:updates:check', () =>
+  checkForUpdates({
+    currentVersion: app.getVersion(),
+    tagPrefix: 'clean-sweep-v',
+    productName: 'Cull',
+  })
+);
+
+ipcMain.handle('cs:updates:open-release', async (_event, url) => openRelease(url));
 
 app.whenReady().then(() => {
   createWindow();

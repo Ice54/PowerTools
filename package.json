@@ -7,6 +7,7 @@
     "clean-sweep/web"
   ],
   "scripts": {
+    "test": "node --test tests/suite.test.cjs",
     "dev": "npm run dev --workspace=clean-sweep/web",
     "dev:pdf-studio": "npm run dev --workspace=pdf-studio/web",
     "build": "npm run build --workspace=clean-sweep/web",

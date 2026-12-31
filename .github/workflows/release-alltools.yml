@@ -1,0 +1,153 @@
+name: Build All-Tools Installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "suite-v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-alltools-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  alltools:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out PowerTools
+        uses: actions/checkout@v4
+
+      - name: Check out Husk companion repository
+        uses: actions/checkout@v4
+        with:
+          repository: Ice54/Husk
+          ref: main
+          path: husk
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build Folio Windows unpacked app
+        shell: bash
+        working-directory: pdf-studio/web
+        run: |
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+          npm run lint
+          npm run build
+          cd ../desktop
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+          node scripts/copy-web.js
+          npx electron-builder --win --dir --publish never
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+      - name: Build Cull Windows unpacked app
+        shell: bash
+        working-directory: clean-sweep/web
+        run: |
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+          npm run lint
+          npm run build
+          cd ../desktop
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+          node scripts/copy-web.js
+          npx electron-builder --win --dir --publish never
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+      - name: Build Husk portable package
+        shell: bash
+        working-directory: husk/desktop
+        env:
+          HUSK_PORTABLE_OUT: ${{ github.workspace }}/husk/desktop/release/portable
+        run: |
+          npm ci
+          npm run build
+          node scripts/package-win.cjs
+
+      - name: Sign Husk portable executable (optional)
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE_BASE64) {
+            Write-Host 'No WINDOWS_CERTIFICATE_BASE64 secret set; skipping optional Authenticode signing.'
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP 'powertools-signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw 'signtool.exe not found in Windows Kits.' }
+          & $signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f $pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD husk/desktop/release/portable/Husk.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Signing Husk.exe failed.' }
+          Remove-Item $pfx -Force
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build all-tools installer
+        shell: bash
+        run: |
+          node installer/build-alltools.cjs \
+            --folio-dir pdf-studio/desktop/release/win-unpacked \
+            --cull-dir clean-sweep/desktop/release/win-unpacked \
+            --husk-dir husk/desktop/release/portable
+
+      - name: Sign all-tools installer (optional)
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE_BASE64) {
+            Write-Host 'No WINDOWS_CERTIFICATE_BASE64 secret set; skipping optional Authenticode signing.'
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP 'powertools-signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw 'signtool.exe not found in Windows Kits.' }
+          & $signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f $pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD installer/release/PowerTools-Suite-Setup.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Signing PowerTools-Suite-Setup.exe failed.' }
+          Remove-Item $pfx -Force
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          cd installer/release
+          sha256sum PowerTools-Suite-Setup.exe > SHA256SUMS.txt
+
+      - name: Upload all-tools installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PowerTools-Suite-Setup
+          path: |
+            installer/release/PowerTools-Suite-Setup.exe
+            installer/release/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Attach to release on suite tag
+        if: startsWith(github.ref, 'refs/tags/suite-v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.ref_name }}"
+          ASSETS=(installer/release/PowerTools-Suite-Setup.exe installer/release/SHA256SUMS.txt)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --title "PowerTools Suite $TAG" --generate-notes
+          fi

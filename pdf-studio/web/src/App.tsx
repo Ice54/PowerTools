@@ -1,10 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  CheckCircle2,
   Clock,
+  Download,
   ExternalLink,
+  Info,
   Menu,
   Moon,
+  RefreshCw,
   Search,
   Sun,
   Trash2,
@@ -17,7 +21,7 @@ import { ToolIcon } from './components/ToolIcon';
 import { WorkflowBuilder } from './components/WorkflowBuilder';
 import { CATEGORIES, TOOL_BY_ID, TOOLS } from './data/toolCatalog';
 import { HistoryEntry, ToolCategory, ToolId } from './types/tools';
-import { addHistory, clearHistory, getElectronAPI, loadHistory } from './lib/pdfUtils';
+import { addHistory, clearHistory, getElectronAPI, loadHistory, UpdateCheckResult } from './lib/pdfUtils';
 
 import { MergeTool } from './tools/MergeTool';
 import { SplitTool } from './tools/SplitTool';
@@ -48,13 +52,36 @@ import { ReaderTool } from './tools/ReaderTool';
 
 const THEME_KEY = 'folio_theme_v1';
 const LEGACY_THEME_KEY = 'powertools_pdf_studio_theme';
+const RELEASES_URL = 'https://github.com/Ice54/PowerTools/releases';
+
+function suiteThemeToDark(suiteTheme?: string): boolean | null {
+  const id = String(suiteTheme || '').trim().toLowerCase();
+  if (id === 'powertools-obsidian' || id === 'obsidian') return true;
+  if (id === 'powertools-alabaster' || id === 'alabaster') return false;
+  return null;
+}
 
 export default function App() {
+  const [themeFromUser, setThemeFromUser] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem(THEME_KEY) || localStorage.getItem(LEGACY_THEME_KEY));
+    } catch {
+      return false;
+    }
+  });
   const [dark, setDark] = useState<boolean>(() => {
     const saved = localStorage.getItem(THEME_KEY) || localStorage.getItem(LEGACY_THEME_KEY);
     if (saved) return saved === 'dark';
+    const suiteDark = suiteThemeToDark(getElectronAPI()?.suiteTheme);
+    if (suiteDark !== null) return suiteDark;
     return window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : true;
   });
+  const [updatesOpen, setUpdatesOpen] = useState(false);
+  const [updateState, setUpdateState] = useState<{
+    status: 'idle' | 'checking' | 'done' | 'error';
+    result?: UpdateCheckResult;
+    error?: string;
+  }>({ status: 'idle' });
   const [activeView, setActiveView] = useState<'home' | 'tool' | 'workflows'>('home');
   const [activeTool, setActiveTool] = useState<ToolId>('merge');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
@@ -91,8 +118,66 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
-  }, [dark]);
+    if (themeFromUser) {
+      try {
+        localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+      } catch {
+        // ignore storage failures
+      }
+    }
+  }, [dark, themeFromUser]);
+
+  const toggleTheme = () => {
+    setThemeFromUser(true);
+    setDark((d) => !d);
+  };
+
+  const checkUpdates = useCallback(async () => {
+    const api = getElectronAPI();
+    if (!api?.checkForUpdates) {
+      setUpdateState({
+        status: 'error',
+        error: 'In-app update checks are available in the Folio desktop app. Use the release page to download the latest version.',
+      });
+      return;
+    }
+    setUpdateState({ status: 'checking' });
+    try {
+      const result = await api.checkForUpdates();
+      if (!result.ok) {
+        setUpdateState({ status: 'error', error: result.error || 'Could not check for updates.' });
+        return;
+      }
+      setUpdateState({ status: 'done', result });
+    } catch (err) {
+      setUpdateState({
+        status: 'error',
+        error: err instanceof Error ? err.message : 'Could not check for updates.',
+      });
+    }
+  }, []);
+
+  const openUpdates = useCallback(() => {
+    setUpdatesOpen(true);
+    void checkUpdates();
+  }, [checkUpdates]);
+
+  useEffect(() => {
+    const api = getElectronAPI();
+    const unsub = api?.onOpenUpdates?.(() => openUpdates());
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [openUpdates]);
+
+  const openExternal = (url: string) => {
+    const api = getElectronAPI();
+    if (api?.openRelease) {
+      void api.openRelease(url);
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -333,11 +418,24 @@ export default function App() {
       <div className="space-y-0.5 border-t border-line p-2.5">
         <button
           type="button"
-          onClick={() => setDark((d) => !d)}
+          onClick={toggleTheme}
           className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
         >
           {dark ? <Sun className="h-3.5 w-3.5 text-ink-muted" /> : <Moon className="h-3.5 w-3.5 text-ink-muted" />}
           {dark ? 'Light Mode' : 'Dark Mode'}
+        </button>
+        <button
+          type="button"
+          onClick={openUpdates}
+          className="flex h-8 w-full items-center justify-between rounded-md px-2.5 text-[13px] text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
+        >
+          <span className="flex items-center gap-2.5">
+            <Info className="h-3.5 w-3.5 text-ink-muted" />
+            About &amp; Updates
+          </span>
+          <span className="font-mono text-[10px] text-ink-muted">
+            v{getElectronAPI()?.version || 'web'}
+          </span>
         </button>
         {!isDesktop && (
           <a
@@ -477,7 +575,16 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setDark((d) => !d)}
+              onClick={openUpdates}
+              aria-label="About and updates"
+              title="About & Updates"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+            >
+              <Info className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
               aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
               title={dark ? 'Light Mode' : 'Dark Mode'}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-hover hover:text-ink"
@@ -519,6 +626,139 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* About & Updates modal */}
+      {updatesOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          onClick={() => setUpdatesOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="folio-updates-title"
+            className="w-full max-w-md rounded-lg border border-line bg-panel p-5 text-ink shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
+              <div>
+                <h2 id="folio-updates-title" className="text-[14px] font-semibold text-ink">
+                  About &amp; Updates
+                </h2>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Folio desktop v{getElectronAPI()?.version || 'web preview'} · Husk · Folio · Cull suite
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUpdatesOpen(false)}
+                aria-label="Close about and updates"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:bg-hover hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {updateState.status === 'checking' && (
+                <div className="flex items-center gap-2 rounded-md border border-line bg-chrome px-3 py-2.5 text-xs text-ink-secondary">
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin text-ink-muted" />
+                  Checking GitHub releases for updates…
+                </div>
+              )}
+
+              {updateState.status === 'idle' && (
+                <div className="rounded-md border border-line bg-chrome px-3 py-2.5 text-xs text-ink-secondary">
+                  Check the PowerTools GitHub releases for a newer Folio build.
+                </div>
+              )}
+
+              {updateState.status === 'error' && (
+                <div className="rounded-md border border-danger-line bg-danger-soft px-3 py-2.5 text-xs text-danger-ink">
+                  {updateState.error}
+                </div>
+              )}
+
+              {updateState.status === 'done' && updateState.result && (
+                <>
+                  {updateState.result.updateAvailable ? (
+                    <div className="rounded-md border border-accent-line bg-accent-soft px-3 py-2.5 text-xs text-accent-ink">
+                      <div className="flex items-center gap-2 font-medium">
+                        <Download className="h-3.5 w-3.5" />
+                        Folio v{updateState.result.latestVersion} is available
+                      </div>
+                      <p className="mt-1 text-ink-secondary">
+                        You are running v{updateState.result.currentVersion}.
+                        {updateState.result.publishedAt
+                          ? ` Published ${new Date(updateState.result.publishedAt).toLocaleDateString()}.`
+                          : ''}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 rounded-md border border-line bg-chrome px-3 py-2.5 text-xs text-ink-secondary">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-accent-ink" />
+                      {updateState.result.message ||
+                        `You are up to date (v${updateState.result.currentVersion}${
+                          updateState.result.latestVersion
+                            ? `, latest release v${updateState.result.latestVersion}`
+                            : ''
+                        }).`}
+                    </div>
+                  )}
+
+                  {updateState.result.updateAvailable && updateState.result.notes && (
+                    <pre className="max-h-32 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-chrome p-3 text-[11px] leading-relaxed text-ink-muted">
+                      {updateState.result.notes}
+                    </pre>
+                  )}
+
+                  <div className="flex flex-wrap gap-2">
+                    {updateState.result.updateAvailable && updateState.result.downloadUrl && (
+                      <button
+                        type="button"
+                        onClick={() => openExternal(updateState.result?.downloadUrl || RELEASES_URL)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Download installer
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openExternal(updateState.result?.releaseUrl || RELEASES_URL)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-chrome px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-control hover:text-ink"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Open release page
+                    </button>
+                  </div>
+                </>
+              )}
+
+              <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+                <button
+                  type="button"
+                  onClick={() => openExternal(RELEASES_URL)}
+                  className="text-[11px] text-ink-muted transition-colors hover:text-ink"
+                >
+                  All PowerTools releases
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void checkUpdates()}
+                  disabled={updateState.status === 'checking'}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-chrome px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-control hover:text-ink disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${updateState.status === 'checking' ? 'animate-spin' : ''}`}
+                  />
+                  Check for updates
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* History Drawer */}
       {historyOpen && (

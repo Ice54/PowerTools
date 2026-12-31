@@ -3,11 +3,22 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const appVersion =
   (process.argv.find((a) => a.startsWith('--cs-version=')) || '').slice('--cs-version='.length) ||
   '1.0.0';
+const suiteTheme =
+  (process.argv.find((a) => a.startsWith('--cs-suite-theme=')) || '').slice('--cs-suite-theme='.length) ||
+  '';
 
 contextBridge.exposeInMainWorld('cleanSweepAPI', {
   isDesktop: true,
   platform: process.platform,
   version: appVersion,
+  suiteTheme,
+  checkForUpdates: () => ipcRenderer.invoke('cs:updates:check'),
+  openRelease: (url) => ipcRenderer.invoke('cs:updates:open-release', url),
+  onOpenUpdates: (callback) => {
+    const handler = () => callback();
+    ipcRenderer.on('cs:open-updates', handler);
+    return () => ipcRenderer.removeListener('cs:open-updates', handler);
+  },
   getPathForFile: (file) => {
     try {
       return webUtils && webUtils.getPathForFile ? webUtils.getPathForFile(file) : file.path || '';

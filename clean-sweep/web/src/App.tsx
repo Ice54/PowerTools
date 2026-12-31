@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  AppearanceMode,
   AppSettings,
   BatchPreset,
   HistoryRecord,
@@ -57,6 +58,13 @@ const STORAGE_SETTINGS = 'cleansweep_settings_v6';
 const STORAGE_HISTORY = 'cleansweep_history_v1';
 const STORAGE_PRESETS = 'cleansweep_presets_v1';
 const STORAGE_LAST_SECTION = 'cleansweep_last_section_v1';
+
+function appearanceFromSuiteTheme(suiteTheme?: string): AppearanceMode | null {
+  const id = String(suiteTheme || '').trim().toLowerCase();
+  if (id === 'powertools-obsidian' || id === 'obsidian') return 'dark';
+  if (id === 'powertools-alabaster' || id === 'alabaster') return 'light';
+  return null;
+}
 
 interface WizardState {
   apps: InstalledApp[];
@@ -108,7 +116,8 @@ export default function App() {
     } catch {
       // fallback to defaults
     }
-    return DEFAULT_SETTINGS;
+    const suiteAppearance = appearanceFromSuiteTheme(window.cleanSweepAPI?.suiteTheme);
+    return suiteAppearance ? { ...DEFAULT_SETTINGS, appearance: suiteAppearance } : DEFAULT_SETTINGS;
   });
 
   const [systemDark, setSystemDark] = useState<boolean>(() =>
@@ -137,6 +146,7 @@ export default function App() {
     ];
     return saved && valid.includes(saved) ? saved : 'apps';
   });
+  const [updatesSignal, setUpdatesSignal] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [loadingApps, setLoadingApps] = useState(isDesktop);
 
@@ -231,6 +241,17 @@ export default function App() {
     const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
     mq.addEventListener?.('change', onChange);
     return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    const api = window.cleanSweepAPI;
+    const unsub = api?.onOpenUpdates?.(() => {
+      setSection('settings');
+      setUpdatesSignal((value) => value + 1);
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -1443,6 +1464,7 @@ export default function App() {
                 showToast('Settings reset');
               }}
               onNotify={(msg) => showToast(msg)}
+              openUpdatesSignal={updatesSignal}
             />
           )}
         </main>

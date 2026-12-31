@@ -1,9 +1,12 @@
 const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { readSuiteTheme } = require('./suite-theme.cjs');
+const { checkForUpdates, openRelease } = require('./updates.cjs');
 
 let mainWin = null;
 let pendingFilePath = null;
+let suiteTheme = '';
 
 function extractPdfArg(argv) {
   for (const arg of argv.slice(1)) {
@@ -54,6 +57,17 @@ app.on('open-file', (event, filePath) => {
     }
   }
 });
+
+// IPC: In-app update check against the PowerTools Folio release stream.
+ipcMain.handle('folio:updates:check', () =>
+  checkForUpdates({
+    currentVersion: app.getVersion(),
+    tagPrefix: 'pdf-studio-v',
+    productName: 'Folio',
+  })
+);
+
+ipcMain.handle('folio:updates:open-release', (_event, url) => openRelease(url));
 
 // IPC: Return initial PDF passed via Windows Explorer right-click / file association
 ipcMain.handle('get-pending-file', () => {
@@ -127,7 +141,10 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      additionalArguments: [`--folio-version=${app.getVersion()}`],
+      additionalArguments: [
+        `--folio-version=${app.getVersion()}`,
+        `--folio-suite-theme=${suiteTheme}`,
+      ],
     },
   });
 
@@ -198,6 +215,10 @@ function createWindow() {
       label: 'Help',
       submenu: [
         {
+          label: 'Check for Updates...',
+          click: () => mainWin?.webContents.send('folio:open-updates'),
+        },
+        {
           label: 'PowerTools on GitHub',
           click: () => shell.openExternal('https://github.com/Ice54/PowerTools'),
         },
@@ -219,6 +240,7 @@ function createWindow() {
 }
 
 pendingFilePath = pendingFilePath || extractPdfArg(process.argv);
+suiteTheme = readSuiteTheme();
 
 app.whenReady().then(() => {
   createWindow();

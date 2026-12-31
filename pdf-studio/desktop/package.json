@@ -5,6 +5,7 @@
   "description": "Free, private, offline PDF suite with 38 tools — zero login, zero daily limits.",
   "homepage": "https://ice54.github.io/PowerTools/pdf-studio/",
   "author": "Ice54 <ice54@users.noreply.github.com>",
+  "copyright": "Copyright © 2026 Ice54",
   "license": "MIT",
   "desktopName": "folio",
   "main": "main.js",
@@ -29,6 +30,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "suite-theme.cjs",
+      "updates.cjs",
       "web-dist/**/*",
       "assets/**/*"
     ],
@@ -41,6 +44,7 @@
       }
     ],
     "win": {
+      "icon": "assets/icon.ico",
       "target": [
         { "target": "nsis", "arch": ["x64"] },
         { "target": "portable", "arch": ["x64"] }
@@ -57,11 +61,13 @@
       "artifactName": "${productName}-Portable-win-x64.${ext}"
     },
     "mac": {
+      "icon": "assets/icon.png",
       "category": "public.app-category.productivity",
       "target": ["dmg", "zip"],
       "artifactName": "${productName}-mac.${ext}"
     },
     "linux": {
+      "icon": "assets/icon.png",
       "category": "Office",
       "maintainer": "Ice54 <ice54@users.noreply.github.com>",
       "syncDesktopName": true,

@@ -30,6 +30,7 @@
 - **Install Monitor** — Capture filesystem &amp; registry snapshots before and after installing software so nothing hides later.
 - **Hunter Mode** — Compact floating overlay (`Ctrl`/`Pick App`) or drag-and-drop executable inspection to target apps directly.
 - **Startup &amp; Junk Cleaner** — Toggle login startup entries cleanly and reclaim temporary cache/build space.
+- **In-app updates** ? Settings ? **About & Updates** (and Help ? Check for Updates) checks PowerTools GitHub releases, shows release notes, and links to the installer or release page. Fresh profiles also inherit the suite theme chosen by the PowerTools all-tools installer; saved in-app themes always win.
 
 ---
 

@@ -31,11 +31,19 @@ jobs:
         run: |
           node --check pdf-studio/desktop/main.js
           node --check pdf-studio/desktop/preload.js
+          node --check pdf-studio/desktop/suite-theme.cjs
+          node --check pdf-studio/desktop/updates.cjs
           node --check pdf-studio/desktop/scripts/copy-web.js
           node --check clean-sweep/desktop/main.js
           node --check clean-sweep/desktop/preload.js
+          node --check clean-sweep/desktop/suite-theme.cjs
+          node --check clean-sweep/desktop/updates.cjs
           node --check clean-sweep/desktop/scripts/copy-web.js
-          node -e "for (const p of ['package.json','pdf-studio/web/package.json','pdf-studio/desktop/package.json','clean-sweep/web/package.json','clean-sweep/desktop/package.json']) JSON.parse(require('fs').readFileSync(p, 'utf8'));"
+          node --check installer/build-alltools.cjs
+          node -e "for (const p of ['package.json','metadata.json','pdf-studio/web/package.json','pdf-studio/desktop/package.json','clean-sweep/web/package.json','clean-sweep/desktop/package.json']) JSON.parse(require('fs').readFileSync(p, 'utf8'));"
+
+      - name: Run desktop helper unit tests
+        run: npm test
 
       - name: Install, lint, and build Folio (pdf-studio/web)
         working-directory: pdf-studio/web
