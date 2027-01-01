@@ -162,12 +162,13 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'pptx-to-pdf',
     name: 'PowerPoint to PDF',
-    shortDesc: 'Convert .pptx slides, backgrounds, images, and text boxes locally.',
+    shortDesc: 'Convert one or many .pptx decks into PDFs locally (batch results in a ZIP).',
     category: 'convert-to',
     icon: 'Presentation',
     accent: 'border border-line bg-chrome text-ink-secondary',
     badge: 'New',
-    keywords: ['pptx', 'powerpoint', 'slides', 'deck', 'presentation'],
+    keywords: ['pptx', 'powerpoint', 'slides', 'deck', 'presentation', 'batch'],
+    batch: true,
     offlineReady: true,
   },
   {

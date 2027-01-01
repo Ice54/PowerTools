@@ -51,7 +51,7 @@
 - **Images to PDF** — JPG, PNG, WebP, GIF, BMP with page size (`A4`, `Letter`, `Legal`, `Fit`), orientation, and margin controls.
 - **Word to PDF (`.docx`)** — Converts Word documents via `mammoth` preserving headings, paragraphs, lists, and tables.
 - **Excel to PDF (`.xlsx` / `.csv`)** — Converts selected or all sheets into formatted PDF tables with header shading.
-- **PowerPoint to PDF (`.pptx`)** — Parses slide XML, background colors, embedded images, and positioned text boxes 100% locally.
+- **PowerPoint to PDF (`.pptx`)** — Batch-converts one or more decks locally by parsing slide XML, background colors, embedded images, and positioned text boxes; multiple decks download as separate PDFs inside a ZIP.
 - **HTML / Markdown to PDF** — Paste raw HTML/Markdown or upload `.html`/`.md` files and export cleanly.
 - **URL to PDF** — Captures live JS-rendered websites using Chromium's native `printToPDF` inside the Desktop App.
 

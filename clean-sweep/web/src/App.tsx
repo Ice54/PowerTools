@@ -611,28 +611,63 @@ export default function App() {
     const chosen = leftovers.filter((i) => i.selected);
     if (!chosen.length) return;
     const prevLeftovers = [...leftovers];
+    const okIds = new Set(chosen.map((c) => c.id));
+    let firstError = '';
+    let failedCount = 0;
+
     if (window.cleanSweepAPI) {
-      await window.cleanSweepAPI.deleteLeftovers({ items: chosen, permanent });
+      let results: { id: string; ok: boolean; error?: string }[];
+      try {
+        results = await window.cleanSweepAPI.deleteLeftovers({ items: chosen, permanent });
+      } catch (err) {
+        showToast((err as Error)?.message || 'Could not delete leftovers');
+        return;
+      }
+      if (!Array.isArray(results)) {
+        showToast('Could not delete leftovers');
+        return;
+      }
+      okIds.clear();
+      results.forEach((r) => {
+        if (r.ok) okIds.add(r.id);
+      });
+      const failed = results.filter((r) => !r.ok);
+      failedCount = failed.length;
+      if (failed.length) firstError = failed[0].error || 'Could not delete this item.';
     }
-    const freed = chosen.reduce((s, c) => s + c.sizeBytes, 0);
+
+    const succeeded = chosen.filter((c) => okIds.has(c.id));
+    if (!succeeded.length) {
+      showToast(firstError || 'Could not delete the selected leftovers');
+      return;
+    }
+
+    const freed = succeeded.reduce((s, c) => s + c.sizeBytes, 0);
     const recId = `hist-${Date.now()}`;
-    setLeftovers((prev) => prev.filter((i) => !i.selected));
+    setLeftovers((prev) => prev.filter((i) => !okIds.has(i.id)));
     setHistory((prev) => [
       {
         id: recId,
         timestamp: Date.now(),
         action: 'leftover-clean',
-        title: `Cleaned ${chosen.length} leftovers`,
+        title:
+          failedCount > 0
+            ? `Cleaned ${succeeded.length} of ${chosen.length} leftovers`
+            : `Cleaned ${succeeded.length} leftovers`,
         appsRemoved: [],
-        leftoversRemoved: chosen.length,
+        leftoversRemoved: succeeded.length,
         freedBytes: freed,
         mode: permanent ? 'permanent' : 'trash',
         depth: scanDepth,
       },
       ...prev,
     ]);
+    const toastMessage =
+      failedCount > 0
+        ? `Cleaned ${succeeded.length} of ${chosen.length} leftovers (${formatBytes(freed)}). ${failedCount} failed${firstError ? `: ${firstError}` : ''}`
+        : `Cleaned ${succeeded.length} leftovers (${formatBytes(freed)})`;
     showToast(
-      `Cleaned ${chosen.length} leftovers (${formatBytes(freed)})`,
+      toastMessage,
       !permanent && !isDesktop
         ? {
             label: 'Clean leftovers',
@@ -745,30 +780,68 @@ export default function App() {
     const chosen = junkGroups.filter((g) => g.selected && g.sizeBytes > 0);
     if (!chosen.length) return;
     const prevGroups = [...junkGroups];
+    let results: { path: string; ok: boolean; cleaned: number; failed: number; error?: string }[] =
+      chosen.map((c) => ({ path: c.path, ok: true, cleaned: c.fileCount, failed: 0 }));
+
     if (window.cleanSweepAPI) {
-      await window.cleanSweepAPI.cleanJunk(chosen.map((c) => c.path));
+      try {
+        const res = await window.cleanSweepAPI.cleanJunk(chosen.map((c) => c.path));
+        if (!res || typeof res !== 'object' || !Array.isArray(res.results)) {
+          showToast('Junk cleanup failed: unexpected response from the desktop process.');
+          return;
+        }
+        results = res.results;
+      } catch (err) {
+        showToast((err as Error)?.message || 'Junk cleanup failed.');
+        return;
+      }
     }
-    const freed = chosen.reduce((s, c) => s + c.sizeBytes, 0);
+
+    const succeededPaths = new Set(results.filter((r) => r.ok).map((r) => r.path));
+    const succeededChosen = chosen.filter((c) => succeededPaths.has(c.path));
+    const failedResults = results.filter((r) => !r.ok);
+
+    if (!succeededChosen.length) {
+      const firstError = failedResults[0]?.error || 'Could not delete the selected junk files.';
+      showToast(firstError);
+      return;
+    }
+
+    const freed = succeededChosen.reduce((s, c) => s + c.sizeBytes, 0);
+    const removedFiles = succeededChosen.reduce((s, c) => s + c.fileCount, 0);
     const recId = `hist-${Date.now()}`;
     setJunkGroups((prev) =>
-      prev.map((g) => (g.selected ? { ...g, sizeBytes: 0, fileCount: 0, selected: false } : g))
+      prev.map((g) => {
+        if (!g.selected) return g;
+        return succeededPaths.has(g.path)
+          ? { ...g, sizeBytes: 0, fileCount: 0, selected: false }
+          : g;
+      })
     );
     setHistory((prev) => [
       {
         id: recId,
         timestamp: Date.now(),
         action: 'junk-clean',
-        title: `Cleared ${chosen.length} junk categories`,
+        title:
+          failedResults.length > 0
+            ? `Cleared ${succeededChosen.length} of ${chosen.length} junk categories`
+            : `Cleared ${succeededChosen.length} junk categories`,
         appsRemoved: [],
-        leftoversRemoved: chosen.reduce((s, c) => s + c.fileCount, 0),
+        leftoversRemoved: removedFiles,
         freedBytes: freed,
         mode: 'trash',
         depth: 'safe',
       },
       ...prev,
     ]);
+    const firstError = failedResults[0]?.error || '';
+    const toastText =
+      failedResults.length > 0
+        ? `Cleared ${succeededChosen.length} of ${chosen.length} junk categories (${formatBytes(freed)}). ${failedResults.length} failed${firstError ? `: ${firstError}` : ''}`
+        : `Cleared ${formatBytes(freed)}`;
     showToast(
-      `Cleared ${formatBytes(freed)}`,
+      toastText,
       !isDesktop
         ? {
             label: 'Clear junk',
@@ -905,29 +978,60 @@ export default function App() {
     if (!diffResult) return;
     const chosen = diffResult.added.filter((i) => i.selected);
     if (!chosen.length) return;
+    const okIds = new Set(chosen.map((i) => i.id));
+    let firstError = '';
+    let failedCount = 0;
     if (window.cleanSweepAPI) {
-      await window.cleanSweepAPI.deleteLeftovers({ items: chosen, permanent });
+      let results: { id: string; ok: boolean; error?: string }[];
+      try {
+        results = await window.cleanSweepAPI.deleteLeftovers({ items: chosen, permanent });
+      } catch (err) {
+        showToast((err as Error)?.message || 'Could not delete monitored changes');
+        return;
+      }
+      if (!Array.isArray(results)) {
+        showToast('Could not delete monitored changes');
+        return;
+      }
+      okIds.clear();
+      results.forEach((r) => {
+        if (r.ok) okIds.add(r.id);
+      });
+      const failed = results.filter((r) => !r.ok);
+      failedCount = failed.length;
+      if (failed.length) firstError = failed[0].error || 'Could not delete this item.';
     }
-    const chosenIds = new Set(chosen.map((i) => i.id));
-    const freed = chosen.reduce((s, c) => s + c.sizeBytes, 0);
+    const succeeded = chosen.filter((i) => okIds.has(i.id));
+    if (!succeeded.length) {
+      showToast(firstError || 'Could not delete the selected changes');
+      return;
+    }
+    const freed = succeeded.reduce((s, c) => s + c.sizeBytes, 0);
     setDiffResult((prev) =>
-      prev ? { ...prev, added: prev.added.filter((i) => !chosenIds.has(i.id)) } : null
+      prev ? { ...prev, added: prev.added.filter((i) => !okIds.has(i.id)) } : null
     );
     setHistory((prev) => [
       {
         id: `hist-${Date.now()}`,
         timestamp: Date.now(),
         action: 'leftover-clean',
-        title: `Cleaned ${chosen.length} monitored changes`,
+        title:
+          failedCount > 0
+            ? `Cleaned ${succeeded.length} of ${chosen.length} monitored changes`
+            : `Cleaned ${succeeded.length} monitored changes`,
         appsRemoved: [],
-        leftoversRemoved: chosen.length,
+        leftoversRemoved: succeeded.length,
         freedBytes: freed,
         mode: permanent ? 'permanent' : 'trash',
         depth: 'advanced',
       },
       ...prev,
     ]);
-    showToast(`Cleaned ${chosen.length} item${chosen.length === 1 ? '' : 's'} (${formatBytes(freed)})`);
+    showToast(
+      failedCount > 0
+        ? `Cleaned ${succeeded.length} of ${chosen.length} items (${formatBytes(freed)}). ${failedCount} failed${firstError ? `: ${firstError}` : ''}`
+        : `Cleaned ${succeeded.length} item${succeeded.length === 1 ? '' : 's'} (${formatBytes(freed)})`
+    );
   };
 
   const handleCleanDiffItems = (permanent: boolean) => {

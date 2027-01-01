@@ -57,6 +57,8 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
       note: forceRemove ? 'Queued for force removal' : 'Waiting in queue',
     }))
   );
+  const [outcomes, setOutcomes] = useState<AppStepStatus[]>([]);
+  const [cleanupErrors, setCleanupErrors] = useState<string[]>([]);
   const [scanning, setScanning] = useState(false);
   const [leftovers, setLeftovers] = useState<LeftoverItem[]>([]);
   const [groupBy, setGroupBy] = useState<'app' | 'kind'>('app');
@@ -80,73 +82,109 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
 
   const runUninstallPipeline = async () => {
     setStage('uninstall');
+    setCleanupErrors([]);
     const api = window.cleanSweepAPI;
+    const results: AppStepStatus[] = apps.map((app) => ({
+      app,
+      state: 'pending',
+      note: forceRemove ? 'Queued for force removal' : 'Waiting in queue',
+    }));
 
     for (let i = 0; i < apps.length; i++) {
       const target = apps[i];
-      setSteps((prev) =>
-        prev.map((s, idx) =>
-          idx === i
-            ? {
-                ...s,
-                state: 'running',
-                note: forceRemove
-                  ? 'Removing program directory...'
-                  : options.silentMode
-                  ? 'Running silent uninstaller...'
-                  : 'Running native uninstaller...',
-              }
-            : s
-        )
-      );
+      const running: AppStepStatus = {
+        ...results[i],
+        state: 'running',
+        note: forceRemove
+          ? 'Removing program directory...'
+          : options.silentMode
+          ? 'Running silent uninstaller...'
+          : 'Running native uninstaller...',
+      };
+      results[i] = running;
+      setSteps([...results]);
 
       if (api) {
-        const res = await api.uninstallApp({
-          app: target,
-          silent: options.silentMode,
-          forceRemove,
-        });
-        setSteps((prev) =>
-          prev.map((s, idx) =>
-            idx === i
-              ? {
-                  ...s,
-                  state: res.ok ? 'done' : 'failed',
-                  note: res.ok ? res.method || 'Removed' : res.error || 'Failed',
-                }
-              : s
-          )
-        );
+        let res: { ok: boolean; method?: string; error?: string };
+        try {
+          res = await api.uninstallApp({
+            app: target,
+            silent: options.silentMode,
+            forceRemove,
+          });
+        } catch (err) {
+          res = { ok: false, error: (err as Error)?.message || 'Uninstall request failed.' };
+        }
+        results[i] = {
+          ...running,
+          state: res.ok ? 'done' : 'failed',
+          note: res.ok ? res.method || 'Removed' : res.error || 'Failed',
+        };
       } else {
         await new Promise((r) => setTimeout(r, 420));
-        setSteps((prev) =>
-          prev.map((s, idx) =>
-            idx === i
-              ? {
-                  ...s,
-                  state: 'done',
-                  note: forceRemove
-                    ? 'Force removed in preview'
-                    : options.silentMode
-                    ? 'Silent uninstall completed (preview)'
-                    : 'Uninstall completed (preview)',
-                }
-              : s
-          )
-        );
+        results[i] = {
+          ...running,
+          state: 'done',
+          note: forceRemove
+            ? 'Force removed in preview'
+            : options.silentMode
+            ? 'Silent uninstall completed (preview)'
+            : 'Uninstall completed (preview)',
+        };
       }
+      setSteps([...results]);
     }
 
-    // Automatically advance to deep leftover scan
+    setOutcomes(results);
+    const succeeded = results.filter((s) => s.state === 'done');
+
+    if (succeeded.length === 0) {
+      const failedSteps = results.filter((s) => s.state !== 'done');
+      const record: HistoryRecord = {
+        id: `hist-${Date.now()}`,
+        timestamp: Date.now(),
+        action: forceRemove ? 'force-remove' : 'batch-uninstall',
+        title:
+          apps.length === 1
+            ? `Could not remove ${apps[0].name}`
+            : `Could not remove ${failedSteps.length} applications`,
+        appsRemoved: [],
+        leftoversRemoved: 0,
+        freedBytes: 0,
+        mode: options.permanentDelete ? 'permanent' : 'trash',
+        depth: options.depth,
+        itemsSnapshot: [],
+      };
+      setSummary(record);
+      setStage('done');
+      return;
+    }
+
+    // Only scan leftovers for applications that actually uninstalled successfully
     setStage('leftovers');
     setScanning(true);
     let found: LeftoverItem[] = [];
+    let scanError = '';
     if (api) {
-      const res = await api.scanLeftovers({ apps, depth: options.depth });
-      if (Array.isArray(res)) found = res;
+      try {
+        const res = await api.scanLeftovers({
+          apps: succeeded.map((s) => s.app),
+          depth: options.depth,
+        });
+        if (Array.isArray(res)) {
+          found = res;
+        } else if (res && typeof res === 'object' && 'error' in res && res.error) {
+          scanError = `Leftover scan failed: ${String(res.error)}`;
+        }
+      } catch (err) {
+        scanError = `Leftover scan failed: ${(err as Error)?.message || 'Unknown error.'}`;
+      }
     } else {
       await new Promise((r) => setTimeout(r, 550));
-      found = generateLeftoversForApps(apps, options.depth);
+      found = generateLeftoversForApps(
+        succeeded.map((s) => s.app),
+        options.depth
+      );
     }
 
     const withSelection = found.map((item) => ({
@@ -154,6 +192,7 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
       selected: options.autoSelectSafe ? item.risk === 'safe' || (options.depth === 'advanced' && item.risk === 'moderate') : false,
     }));
     setLeftovers(withSelection);
+    if (scanError) setCleanupErrors([scanError]);
     setScanning(false);
   };
 
@@ -191,37 +230,68 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
     return Array.from(map.entries());
   }, [leftovers, groupBy]);
 
-  const runLeftoverCleanup = async () => {
+  const runLeftoverCleanup = async (cleanSelected = true) => {
     setCleaning(true);
-    const chosen = leftovers.filter((l) => l.selected);
+    const chosen = cleanSelected ? leftovers.filter((l) => l.selected) : [];
     const api = window.cleanSweepAPI;
+    let succeededChosen = chosen;
+    const failures: string[] = [];
 
     if (api && chosen.length > 0) {
-      await api.deleteLeftovers({ items: chosen, permanent: options.permanentDelete });
-    } else {
-      await new Promise((r) => setTimeout(r, 450));
+      let results: { id: string; ok: boolean; error?: string }[];
+      try {
+        results = await api.deleteLeftovers({ items: chosen, permanent: options.permanentDelete });
+      } catch (err) {
+        results = chosen.map((c) => ({
+          id: c.id,
+          ok: false,
+          error: (err as Error)?.message || 'Delete failed.',
+        }));
+      }
+      if (Array.isArray(results)) {
+        const byId = new Map(results.map((r) => [r.id, r]));
+        const okIds = new Set(results.filter((r) => r.ok).map((r) => r.id));
+        succeededChosen = chosen.filter((c) => okIds.has(c.id));
+        for (const item of chosen) {
+          if (!okIds.has(item.id)) {
+            failures.push(`${item.path}: ${byId.get(item.id)?.error || 'Could not delete this item.'}`);
+          }
+        }
+      } else {
+        succeededChosen = [];
+        failures.push('Could not delete leftovers: unexpected response from the desktop process.');
+      }
+    } else if (!api) {
+      await new Promise((r) => setTimeout(r, cleanSelected && chosen.length ? 450 : 150));
     }
 
-    const removedAppIds = steps.filter((s) => s.state === 'done').map((s) => s.app.id);
-    const removedAppNames = steps.filter((s) => s.state === 'done').map((s) => s.app.name);
+    const doneSteps = (outcomes.length ? outcomes : steps).filter((s) => s.state === 'done');
+    const removedAppIds = doneSteps.map((s) => s.app.id);
+    const removedAppNames = doneSteps.map((s) => s.app.name);
     const freedBytes =
-      steps.filter((s) => s.state === 'done').reduce((acc, s) => acc + s.app.sizeBytes, 0) +
-      chosen.reduce((acc, c) => acc + c.sizeBytes, 0);
+      doneSteps.reduce((acc, s) => acc + s.app.sizeBytes, 0) +
+      succeededChosen.reduce((acc, c) => acc + c.sizeBytes, 0);
+
+    const title =
+      apps.length === 1
+        ? doneSteps.length
+          ? `Removed ${apps[0].name}`
+          : `Could not remove ${apps[0].name}`
+        : doneSteps.length === apps.length
+        ? `Removed ${apps.length} applications`
+        : `Removed ${doneSteps.length} of ${apps.length} applications`;
 
     const record: HistoryRecord = {
       id: `hist-${Date.now()}`,
       timestamp: Date.now(),
       action: forceRemove ? 'force-remove' : 'batch-uninstall',
-      title:
-        apps.length === 1
-          ? `Removed ${apps[0].name}`
-          : `Batch deleted ${removedAppIds.length} applications`,
+      title,
       appsRemoved: removedAppNames,
-      leftoversRemoved: chosen.length,
+      leftoversRemoved: succeededChosen.length,
       freedBytes,
       mode: options.permanentDelete ? 'permanent' : 'trash',
       depth: options.depth,
-      itemsSnapshot: chosen.map((c) => ({
+      itemsSnapshot: succeededChosen.map((c) => ({
         appName: c.appName,
         path: c.path,
         kind: c.kind,
@@ -233,6 +303,7 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
       // Saved inside history snapshot for instant restore/export in preview mode
     }
 
+    setCleanupErrors(failures);
     setSummary(record);
     setCleaning(false);
     setStage('done');
@@ -262,6 +333,9 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
     { id: 'leftovers', label: '3. Leftovers' },
     { id: 'done', label: '4. Summary' },
   ];
+  const failedSteps = outcomes.filter((s) => s.state === 'failed' || s.state === 'skipped');
+  const allAppsFailed = Boolean(summary && summary.appsRemoved.length === 0);
+  const hasAnyFailure = failedSteps.length > 0 || cleanupErrors.length > 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
@@ -321,6 +395,15 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
         <div className="min-h-0 flex-1 overflow-auto p-6">
           {stage === 'options' && (
             <div className="space-y-6">
+              {forceRemove && (
+                <div className="flex items-start gap-2.5 rounded-lg border border-warning-ink/30 bg-warning-soft px-3.5 py-3 text-xs text-warning-ink">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>
+                    Force Remove permanently deletes the application folder without running the vendor
+                    uninstaller. Use this when the native uninstaller is missing or broken.
+                  </p>
+                </div>
+              )}
               <div>
                 <h3 className="text-xs font-semibold text-ink-secondary">
                   Selected Applications ({apps.length})
@@ -622,15 +705,27 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
 
           {stage === 'done' && summary && (
             <div className="space-y-6 py-4 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-soft text-success-ink">
-                <CheckCircle2 className="h-6 w-6" />
+              <div
+                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${
+                  allAppsFailed
+                    ? 'bg-danger-soft text-danger-ink'
+                    : hasAnyFailure
+                    ? 'bg-warning-soft text-warning-ink'
+                    : 'bg-success-soft text-success-ink'
+                }`}
+              >
+                {hasAnyFailure ? <AlertTriangle className="h-6 w-6" /> : <CheckCircle2 className="h-6 w-6" />}
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-ink">
                   {summary.title}
                 </h3>
                 <p className="mt-1 text-xs text-ink-muted">
-                  {summary.mode === 'trash'
+                  {allAppsFailed
+                    ? 'No applications were removed. Review the errors below, then retry with the native uninstaller or Force Remove.'
+                    : hasAnyFailure
+                    ? 'Some items could not be removed completely. Review the details below and retry the failed items.'
+                    : summary.mode === 'trash'
                     ? 'Leftovers were moved to Trash / Recycle Bin and recorded in History.'
                     : 'Selected leftovers were permanently deleted and logged in History.'}
                 </p>
@@ -661,6 +756,32 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
                   </div>
                 </div>
               </div>
+              {failedSteps.length > 0 && (
+                <div className="mx-auto max-w-2xl rounded-lg border border-line bg-chrome px-4 py-3 text-left">
+                  <div className="mb-2 text-xs font-semibold text-danger-ink">
+                    Uninstall errors
+                  </div>
+                  <ul className="space-y-1.5 text-[11px] text-ink-secondary">
+                    {failedSteps.map((s) => (
+                      <li key={s.app.id} className="break-words">
+                        <span className="font-medium text-ink">{s.app.name}:</span> {s.note}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {cleanupErrors.length > 0 && (
+                <div className="mx-auto max-w-2xl rounded-lg border border-line bg-chrome px-4 py-3 text-left">
+                  <div className="mb-2 text-xs font-semibold text-warning-ink">
+                    Leftover cleanup errors
+                  </div>
+                  <ul className="space-y-1.5 text-[11px] break-words text-ink-secondary">
+                    {cleanupErrors.map((err, idx) => (
+                      <li key={idx}>{err}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -680,7 +801,13 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-danger px-4 py-2 text-xs font-semibold text-on-danger transition-colors hover:bg-danger-hover"
               >
                 <Play className="h-3.5 w-3.5" />
-                Start {apps.length > 1 ? `Batch Uninstall (${apps.length})` : 'Uninstall'}
+                {forceRemove
+                  ? apps.length > 1
+                    ? `Start Force Remove (${apps.length})`
+                    : 'Start Force Remove'
+                  : apps.length > 1
+                  ? `Start Batch Uninstall (${apps.length})`
+                  : 'Start Uninstall'}
               </button>
             </>
           )}
@@ -698,14 +825,14 @@ export const BatchWizard: React.FC<BatchWizardProps> = ({
             <>
               <button
                 disabled={scanning || cleaning}
-                onClick={runLeftoverCleanup}
+                onClick={() => runLeftoverCleanup(false)}
                 className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-ink-secondary hover:bg-hover disabled:opacity-50"
               >
                 Skip Leftovers
               </button>
               <button
                 disabled={scanning || cleaning}
-                onClick={runLeftoverCleanup}
+                onClick={() => runLeftoverCleanup(true)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-danger px-4 py-2 text-xs font-semibold text-on-danger transition-colors hover:bg-danger-hover disabled:opacity-50"
               >
                 {cleaning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}

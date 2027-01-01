@@ -32,6 +32,7 @@
       "preload.js",
       "suite-theme.cjs",
       "updates.cjs",
+      "win-uninstall.cjs",
       "web-dist/**/*",
       "assets/**/*"
     ],

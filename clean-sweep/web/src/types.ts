@@ -48,7 +48,7 @@ export type RiskLevel = 'safe' | 'moderate' | 'advanced';
 
 export type AppSource = 'win32' | 'store' | 'macos' | 'linux';
 
-export type PackageManager = 'appx' | 'winget' | 'brew' | 'flatpak';
+export type PackageManager = 'appx' | 'msi' | 'winget' | 'brew' | 'flatpak';
 
 export type AppCategory = 'desktop' | 'browser' | 'media' | 'utility' | 'gaming' | 'dev' | 'bloatware';
 
@@ -63,6 +63,7 @@ export interface InstalledApp {
   installPath: string;
   uninstallCommand: string;
   quietUninstallCommand: string;
+  registryKey?: string;
   source: AppSource;
   packageManager?: PackageManager;
   packageId?: string;
@@ -201,7 +202,12 @@ export interface CleanSweepBridge {
     enabled: boolean;
   }) => Promise<{ ok: boolean; id?: string; enabled: boolean; location?: string; error?: string }>;
   scanJunk: () => Promise<JunkGroup[]>;
-  cleanJunk: (paths: string[]) => Promise<{ ok: boolean; cleaned: number }>;
+  cleanJunk: (paths: string[]) => Promise<{
+    ok: boolean;
+    cleaned: number;
+    failed?: number;
+    results?: { path: string; ok: boolean; cleaned: number; failed: number; error?: string }[];
+  }>;
   listRunningProcesses: () => Promise<RunningProcess[]>;
   killProcess: (pid: number) => Promise<{ ok: boolean; error?: string }>;
   openPath: (targetPath: string) => Promise<{ ok: boolean }>;

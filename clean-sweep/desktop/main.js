@@ -7,6 +7,15 @@ const path = require('path');
 const os = require('os');
 const { readSuiteTheme } = require('./suite-theme.cjs');
 const { checkForUpdates, openRelease } = require('./updates.cjs');
+const {
+  buildWindowsUninstallCommand,
+  runWindowsUninstallCommand,
+  deriveForceRemovePaths,
+  isUninstallRegistryKey,
+  deleteWindowsRegistryKey,
+  removePathWithPrivileges,
+  extractMsiProductCode,
+} = require('./win-uninstall.cjs');
 
 const execFileAsync = promisify(execFile);
 const suiteTheme = readSuiteTheme();
@@ -259,12 +268,21 @@ function isSafeToDeletePath(targetPath) {
   const resolved = path.resolve(targetPath);
   const root = path.parse(resolved).root;
   const home = os.homedir();
-  const forbidden = new Set([
+  const isWin = process.platform === 'win32';
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const programFiles = process.env.ProgramFiles || 'C:\\Program Files';
+  const programFilesX86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  const programData = process.env.ProgramData || 'C:\\ProgramData';
+  const forbiddenList = [
     root,
     home,
     path.join(home, 'Documents'),
     path.join(home, 'Desktop'),
     path.join(home, 'Downloads'),
+    path.join(home, 'AppData'),
+    ...(process.env.APPDATA ? [process.env.APPDATA] : []),
+    ...(process.env.LOCALAPPDATA ? [process.env.LOCALAPPDATA] : []),
+    ...(process.env.PROGRAMDATA ? [process.env.PROGRAMDATA] : []),
     path.join(home, 'Library'),
     path.join(home, 'Library', 'Application Support'),
     path.join(home, 'Library', 'Caches'),
@@ -280,16 +298,39 @@ function isSafeToDeletePath(targetPath) {
     '/bin',
     '/etc',
     '/tmp',
-    'C:\\Windows',
-    'C:\\Windows\\Temp',
-    'C:\\Program Files',
-    'C:\\Program Files (x86)',
-  ]);
-  return !forbidden.has(resolved) && resolved.length > root.length + 3;
+    windowsRoot,
+    path.join(windowsRoot, 'Temp'),
+    process.env.SystemDrive ? `${process.env.SystemDrive}\\Users` : 'C:\\Users',
+    programFiles,
+    programFilesX86,
+    path.join(programFiles, 'Common Files'),
+    path.join(programFilesX86, 'Common Files'),
+    programData,
+  ];
+  const normalized = isWin ? resolved.toLowerCase() : resolved;
+  const forbidden = new Set(
+    forbiddenList.filter(Boolean).map((p) => (isWin ? path.resolve(p).toLowerCase() : p))
+  );
+  const windowsPrefix = `${path.resolve(windowsRoot).toLowerCase()}${path.sep}`;
+  if (isWin && (normalized === path.resolve(windowsRoot).toLowerCase() || normalized.startsWith(windowsPrefix))) {
+    return false;
+  }
+  return !forbidden.has(normalized) && resolved.length > root.length + 3;
 }
 
 function isValidPackageId(id) {
-  return typeof id === 'string' && /^[a-zA-Z0-9._\-+@]+$/.test(id) && id.length <= 200;
+  return typeof id === 'string' && /^[a-zA-Z0-9._\-+@~]+$/.test(id) && id.length <= 200;
+}
+
+function summarizeProcessError(err) {
+  if (!err) return '';
+  const stderr = String(err.stderr || '').trim();
+  const stdout = String(err.stdout || '').trim();
+  const lines = `${stderr}\n${stdout}`
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return lines.pop() || String(err.message || '').split(/\r?\n/)[0] || '';
 }
 
 // ---------------------------------------------------------------------------
@@ -307,7 +348,7 @@ async function listWindowsApps() {
     )
     $items = Get-ItemProperty $paths -ErrorAction SilentlyContinue |
       Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 } |
-      Select-Object DisplayName, Publisher, DisplayVersion, InstallDate, InstallLocation, EstimatedSize, UninstallString, QuietUninstallString, PSChildName, WindowsInstaller |
+      Select-Object DisplayName, Publisher, DisplayVersion, InstallDate, InstallLocation, EstimatedSize, UninstallString, QuietUninstallString, PSChildName, WindowsInstaller, @{Name='RegistryKey';Expression={ $_.PSPath -replace '^Microsoft\\.PowerShell\\.Core\\\\Registry::','' }} |
       Sort-Object DisplayName -Unique
     $items | ConvertTo-Json -Depth 3 -Compress
   `;
@@ -329,6 +370,21 @@ async function listWindowsApps() {
           const installPath = String(item.InstallLocation || '').trim();
           const lastUsedDaysAgo = installPath ? await getLastUsedDays(installPath) : -1;
           const sizeBytes = Number(item.EstimatedSize || 0) * 1024;
+          const uninstallCommand = String(item.UninstallString || '');
+          const quietUninstallCommand = String(item.QuietUninstallString || '');
+          const msiCode = extractMsiProductCode({
+            packageId: String(item.PSChildName || ''),
+            uninstallCommand,
+            quietUninstallCommand,
+          });
+          const isMsi =
+            Boolean(Number(item.WindowsInstaller)) ||
+            Boolean(msiCode && /msiexec/i.test(`${uninstallCommand} ${quietUninstallCommand}`));
+          const rawRegistryKey = String(item.RegistryKey || '')
+            .replace(/^Microsoft\.PowerShell\.Core\\Registry::/i, '')
+            .replace(/^HKEY_CURRENT_USER\\/i, 'HKCU\\')
+            .replace(/^HKEY_LOCAL_MACHINE\\/i, 'HKLM\\');
+          const registryKey = isUninstallRegistryKey(rawRegistryKey) ? rawRegistryKey : '';
           return {
             id: `win-${item.PSChildName || idx}`,
             name: String(item.DisplayName || 'Unknown App'),
@@ -338,9 +394,12 @@ async function listWindowsApps() {
             installDate,
             lastUsedDaysAgo,
             installPath,
-            uninstallCommand: String(item.UninstallString || ''),
-            quietUninstallCommand: String(item.QuietUninstallString || ''),
-            source: item.WindowsInstaller ? 'store' : 'win32',
+            uninstallCommand,
+            quietUninstallCommand,
+            source: 'win32',
+            packageManager: isMsi ? 'msi' : undefined,
+            packageId: isMsi ? msiCode || undefined : undefined,
+            registryKey,
             category: 'desktop',
             isSystem: false,
             estimatedLeftovers: 0,
@@ -847,21 +906,106 @@ ipcMain.handle('cs:list-apps', async () => {
   }
 });
 
-ipcMain.handle('cs:uninstall-app', async (_event, { app: target, silent, forceRemove }) => {
+ipcMain.handle('cs:uninstall-app', async (_event, payload = {}) => {
+  const target = payload && payload.app;
+  const silent = payload && payload.silent !== false;
+  const forceRemove = Boolean(payload && payload.forceRemove);
+  if (!target || typeof target !== 'object' || !target.name) {
+    return { ok: false, error: 'Invalid application entry.' };
+  }
   try {
     // Native package managers (AppX / Brew Cask / Flatpak)
-    if (!forceRemove && target.packageManager === 'appx' && isValidPackageId(target.packageId) && process.platform === 'win32') {
-      await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Remove-AppxPackage -Package '${target.packageId}'`]);
+    if (target.packageManager === 'appx' && process.platform === 'win32') {
+      if (!isValidPackageId(target.packageId)) {
+        return { ok: false, error: 'Invalid Microsoft Store package id. Try Force Remove instead.' };
+      }
+      await execFileAsync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          `$ErrorActionPreference = 'Stop'; Remove-AppxPackage -Package '${target.packageId}'`,
+        ],
+        { timeout: 5 * 60 * 1000, maxBuffer: 4 * 1024 * 1024 }
+      );
       return { ok: true, method: 'Removed Microsoft Store (AppX) package' };
     }
-    if (!forceRemove && target.packageManager === 'brew' && isValidPackageId(target.packageId) && process.platform === 'darwin') {
+    if (target.packageManager === 'brew' && isValidPackageId(target.packageId) && process.platform === 'darwin') {
       await execFileAsync('brew', ['uninstall', '--cask', target.packageId]);
       return { ok: true, method: 'Uninstalled via Homebrew Cask' };
     }
-    if (!forceRemove && target.packageManager === 'flatpak' && isValidPackageId(target.packageId) && process.platform === 'linux') {
+    if (target.packageManager === 'flatpak' && isValidPackageId(target.packageId) && process.platform === 'linux') {
       await execFileAsync('flatpak', ['uninstall', '-y', target.packageId]);
       return { ok: true, method: 'Uninstalled via Flatpak' };
     }
+
+    if (process.platform === 'win32') {
+      if (forceRemove) {
+        const candidates = deriveForceRemovePaths(target).filter((candidate) => isSafeToDeletePath(candidate));
+        if (!candidates.length) {
+          return {
+            ok: false,
+            error:
+              'No safe application folder was found to force remove. Use Uninstall to run the native uninstaller.',
+          };
+        }
+        const removed = [];
+        const failures = [];
+        let usedElevation = false;
+        for (const candidate of candidates) {
+          const res = await removePathWithPrivileges(candidate, {
+            allowElevation: true,
+            killProcesses: true,
+            excludePids: [process.pid, process.ppid],
+          });
+          if (res.ok) {
+            removed.push(candidate);
+            if (res.elevated) usedElevation = true;
+          } else {
+            failures.push(`${candidate}: ${res.error || 'Could not remove this folder.'}`);
+          }
+        }
+        if (!removed.length) {
+          return { ok: false, error: failures.join(' ') || 'Could not remove the application folder.' };
+        }
+        if (failures.length) {
+          return {
+            ok: false,
+            error: `Partially removed ${removed.length} folder(s), but failed: ${failures.join(' ')}`,
+          };
+        }
+        let registryWarning = '';
+        let registryRemoved = false;
+        if (target.registryKey && isUninstallRegistryKey(target.registryKey)) {
+          const regRes = await deleteWindowsRegistryKey(target.registryKey, { allowElevation: true });
+          if (regRes.ok) {
+            registryRemoved = true;
+            if (regRes.elevated) usedElevation = true;
+          } else {
+            registryWarning = ` (uninstall entry not removed: ${regRes.error || 'access denied'})`;
+          }
+        }
+        const method = `Permanently removed application folder${usedElevation ? ' with administrator rights' : ''}${
+          registryRemoved ? ' and uninstall entry' : ''
+        }${registryWarning}`;
+        return { ok: true, method };
+      }
+
+      const plan = buildWindowsUninstallCommand(target, { silent });
+      if (!plan.command) {
+        return { ok: false, error: plan.error || 'No native uninstaller available for this entry. Try Force Remove.' };
+      }
+      const result = await runWindowsUninstallCommand(plan.command, { isMsi: plan.isMsi });
+      if (!result.ok) {
+        return { ok: false, error: result.error || 'Uninstall failed.' };
+      }
+      return {
+        ok: true,
+        method: result.elevated ? `${plan.method} with administrator rights` : plan.method,
+      };
+    }
+
     if (forceRemove && target.installPath && isSafeToDeletePath(target.installPath)) {
       await shell.trashItem(target.installPath);
       return { ok: true, method: 'Moved application folder to Trash' };
@@ -870,14 +1014,9 @@ ipcMain.handle('cs:uninstall-app', async (_event, { app: target, silent, forceRe
       await shell.trashItem(target.installPath);
       return { ok: true, method: 'Moved .app bundle to Trash' };
     }
-    const rawCmd = (silent && target.quietUninstallCommand) ? target.quietUninstallCommand : target.uninstallCommand;
-    if (process.platform === 'win32' && rawCmd) {
-      await execFileAsync('cmd.exe', ['/c', rawCmd], { timeout: 5 * 60 * 1000 });
-      return { ok: true, method: 'Ran native Windows uninstaller' };
-    }
     return { ok: false, error: 'No native uninstaller available for this entry. Try Force Remove.' };
   } catch (err) {
-    return { ok: false, error: err.message || 'Uninstall failed.' };
+    return { ok: false, error: summarizeProcessError(err) || 'Uninstall failed.' };
   }
 });
 
@@ -913,7 +1052,11 @@ ipcMain.handle('cs:delete-leftovers', async (_event, { items, permanent }) => {
       }
       results.push({ id: item.id, ok: true });
     } catch (err) {
-      results.push({ id: item.id, ok: false, error: err.message });
+      const detail = summarizeProcessError(err) || err.message || 'Delete failed.';
+      const message = /access is denied|access denied/i.test(detail)
+        ? 'Administrator permission is required to delete this item.'
+        : detail;
+      results.push({ id: item.id, ok: false, error: message });
     }
   }
   return results;
@@ -1053,22 +1196,67 @@ ipcMain.handle('cs:scan-junk', async () => {
 
 ipcMain.handle('cs:clean-junk', async (_event, paths) => {
   let cleaned = 0;
+  let failed = 0;
+  const results = [];
+
   for (const target of paths || []) {
-    if (!isSafeToDeletePath(target)) continue;
-    try {
-      const entries = await fsp.readdir(target);
-      for (const entry of entries) {
-        const full = path.join(target, entry);
-        if (isSafeToDeletePath(full)) {
-          await shell.trashItem(full).catch(() => {});
-          cleaned++;
-        }
-      }
-    } catch {
-      // skip locked files
+    if (!isSafeToDeletePath(target)) {
+      failed++;
+      results.push({
+        path: target,
+        ok: false,
+        cleaned: 0,
+        failed: 1,
+        error: 'Path blocked by safety guard.',
+      });
+      continue;
     }
+    let entries = [];
+    try {
+      entries = await fsp.readdir(target);
+    } catch (err) {
+      failed++;
+      results.push({
+        path: target,
+        ok: false,
+        cleaned: 0,
+        failed: 1,
+        error: summarizeProcessError(err) || err.message || 'Could not read this folder.',
+      });
+      continue;
+    }
+    let groupCleaned = 0;
+    const errors = [];
+    for (const entry of entries) {
+      const full = path.join(target, entry);
+      if (!isSafeToDeletePath(full)) {
+        errors.push(`${entry}: blocked by safety guard.`);
+        continue;
+      }
+      try {
+        await shell.trashItem(full);
+        groupCleaned++;
+        cleaned++;
+      } catch (err) {
+        const detail = summarizeProcessError(err) || err.message || 'Delete failed.';
+        const message = /access is denied|access denied/i.test(detail)
+          ? 'Administrator permission is required.'
+          : detail;
+        errors.push(`${entry}: ${message}`);
+      }
+    }
+    const groupFailed = errors.length;
+    failed += groupFailed;
+    results.push({
+      path: target,
+      ok: groupFailed === 0,
+      cleaned: groupCleaned,
+      failed: groupFailed,
+      error: groupFailed ? errors.slice(0, 3).join(' ') : undefined,
+    });
   }
-  return { ok: true, cleaned };
+
+  return { ok: failed === 0, cleaned, failed, results };
 });
 
 ipcMain.handle('cs:list-processes', async () => {
